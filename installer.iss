@@ -1,4 +1,3 @@
-=============================================================================
 ; Inno Setup Script - Installer CERTIF
 ; Commune de Treichville - Gestion des Certificats
 ; =============================================================================
@@ -38,10 +37,10 @@ Name: "quicklaunchicon"; Description: "{cm:CreateQuickLaunchIcon}"; GroupDescrip
 
 [Files]
 ; Executable principal
-Source: "dist\CERTIF\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dist\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 
 ; Dlls et dependances PyInstaller
-Source: "dist\CERTIF\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "dist\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 ; Templates Word (copies dans AppData a l'installation)
 Source: "templates\*"; DestDir: "{userappdata}\CommuneTreichville\templates"; Flags: ignoreversion recursesubdirs createallsubdirs
