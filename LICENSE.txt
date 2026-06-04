@@ -1,0 +1,41 @@
+LICENCE D'UTILISATION
+Commune de Treichville - Application de Gestion des Certificats
+Version 1.0.0
+
+================================================================================
+
+1. PROPRIÉTÉ INTELLECTUELLE
+   Cette application est la propriété exclusive de la Commune de Treichville.
+   Tous droits réservés.
+
+2. UTILISATION AUTORISÉE
+   L'application est destinée exclusivement aux agents autorisés de la
+   Commune de Treichville pour la gestion administrative des certificats
+   de résidence et de vie.
+
+3. RESTRICTIONS
+   - La copie, la distribution ou la modification non autorisée est strictement
+     interdite.
+   - L'ingénierie inverse de l'application est prohibée.
+   - Les données stockées (certificats, informations citoyens) sont confidentielles.
+
+4. DONNÉES PERSONNELLES
+   Conformément à la législation en vigueur, les données personnelles traitées
+   par cette application sont soumises à une obligation de confidentialité.
+   L'accès est réservé aux personnes dûment habilitées.
+
+5. GARANTIE
+   L'application est fournie "en l'état". La Commune de Treichville décline
+   toute responsabilité en cas de perte de données due à une utilisation
+   inappropriée.
+
+6. SUPPORT
+   Pour toute assistance technique, contacter le service informatique de la
+   Commune de Treichville.
+
+================================================================================
+
+En cliquant sur "J'accepte" ou en installant cette application, vous reconnaissez
+avoir lu, compris et accepté les termes de cette licence.
+
+© 2024 - Commune de Treichville. Tous droits réservés.
