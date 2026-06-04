@@ -1,4 +1,4 @@
-; =============================================================================
+=============================================================================
 ; Inno Setup Script - Installer CERTIF
 ; Commune de Treichville - Gestion des Certificats
 ; =============================================================================
@@ -22,7 +22,7 @@ DisableProgramGroupPage=yes
 LicenseFile=LICENSE.txt
 OutputDir=installer_output
 OutputBaseFilename=Setup_CERTIF
-SetupIconFile=assets\logo.ico
+SetupIconFile=assets\logo1.ico
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
@@ -69,4 +69,4 @@ Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChang
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\{#MyAppName}"; ValueType: string; ValueName: "DisplayName"; ValueData: "{#MyAppName}"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\{#MyAppName}"; ValueType: string; ValueName: "DisplayVersion"; ValueData: "{#MyAppVersion}"
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\{#MyAppName}"; ValueType: string; ValueName: "Publisher"; ValueData: "{#MyAppPublisher}"
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\{#MyAppName}"; ValueType: string; ValueName: "UninstallString"; ValueData: "\"{uninstallexe}\""
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Uninstall\{#MyAppName}"; ValueType: string; ValueName: "UninstallString"; ValueData: "{uninstallexe}"
