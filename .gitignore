@@ -1,6 +1,8 @@
 /dist
 /installer_output
 /base_donnees
+/sorties
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
