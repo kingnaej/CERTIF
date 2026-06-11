@@ -7,6 +7,7 @@ import time
 import shutil
 import subprocess
 from abc import ABC, abstractmethod
+from src.utils.file_utils import open_file_safe
 
 if sys.stdout is None:
     sys.stdout = io.StringIO()
@@ -235,7 +236,7 @@ class BaseGenerator(threading.Thread, ABC):
 
             if self.auto_open_pdf and platform.system() == "Windows" and pdf_path and os.path.exists(pdf_path):
                 try:
-                    os.startfile(pdf_path)
+                    open_file_safe(pdf_path)
                 except Exception:
                     pass
 

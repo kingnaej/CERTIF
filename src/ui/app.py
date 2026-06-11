@@ -1,5 +1,6 @@
 import customtkinter as ctk
 from customtkinter import CTk, CTkFrame, CTkButton, CTkLabel
+from tkinter import messagebox
 from src.database.db_manager import DatabaseManager
 from src.ui.home_page import HomePage
 from src.ui.dashboard_page import DashboardPage
@@ -26,6 +27,9 @@ class App(CTk):
         self.current_user_id = self.db.get_default_user_id()
         self.is_admin = False
 
+        # Protocol pour confirmation avant fermeture
+        self.protocol("WM_DELETE_WINDOW", self.on_closing)
+
         # Layout principal
         self.grid_columnconfigure(1, weight=1)
         self.grid_rowconfigure(0, weight=1)
@@ -38,17 +42,17 @@ class App(CTk):
         self.logo_label = CTkLabel(self.sidebar, text="Commune de Treichville", font=ctk.CTkFont(size=16, weight="bold"))
         self.logo_label.grid(row=0, column=0, padx=20, pady=(20, 10))
 
-        self._create_nav_button("🏠  Accueil", HomePage, row=1)
-        self._create_nav_button("📊  Dashboard", DashboardPage, row=2)
-        self._create_nav_button("🏘️  Residence", ResidencePage, row=3)
-        self._create_nav_button("🧬  Vie", ViePage, row=4)
-        self._create_nav_button("👨‍👩‍👧  Entretien", EntretienPage, row=5)
-        self._create_nav_button("💍  Non Remariage", NonRemariagePage, row=6)
-        self._create_nav_button("⚖️  Non Divorce", NonDivorcePage, row=7)
-        self._create_nav_button("⚙️  Parametres", SettingsPage, row=8)
+        self._create_nav_button("Accueil", HomePage, row=1)
+        self._create_nav_button("Dashboard", DashboardPage, row=2)
+        self._create_nav_button("Residence", ResidencePage, row=3)
+        self._create_nav_button("Vie", ViePage, row=4)
+        self._create_nav_button("Entretien", EntretienPage, row=5)
+        self._create_nav_button("Non Remariage", NonRemariagePage, row=6)
+        self._create_nav_button("Non Divorce", NonDivorcePage, row=7)
+        self._create_nav_button("Parametres", SettingsPage, row=8)
 
         # Bouton quitter
-        self.btn_quit = CTkButton(self.sidebar, text="Quitter", command=self.destroy, fg_color="transparent", border_width=1)
+        self.btn_quit = CTkButton(self.sidebar, text="Quitter", command=self.on_closing, fg_color="transparent", border_width=1)
         self.btn_quit.grid(row=12, column=0, padx=20, pady=20, sticky="s")
 
         # Conteneur de pages
@@ -80,3 +84,8 @@ class App(CTk):
     def set_buttons_enabled(self, enabled: bool):
         if hasattr(self.current_page, 'set_buttons_enabled'):
             self.current_page.set_buttons_enabled(enabled)
+
+    def on_closing(self):
+        """Demande confirmation avant de fermer l'application."""
+        if messagebox.askyesno("Confirmation", "Voulez-vous vraiment quitter l'application ?"):
+            self.destroy()

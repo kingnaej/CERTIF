@@ -3,7 +3,7 @@ import shutil
 from tkinter import filedialog, messagebox
 import customtkinter as ctk
 from customtkinter import CTkFrame, CTkLabel, CTkButton, CTkScrollableFrame
-
+from src.utils.file_utils import open_file_safe
 from src.database.db_manager import DatabaseManager
 
 
@@ -97,7 +97,7 @@ class NonRemariageListPage(CTkFrame):
 
     def on_view(self, pdf_path):
         try:
-            os.startfile(pdf_path)
+            open_file_safe(pdf_path)
             self.controller.update_status("PDF ouvert.", "green")
         except Exception as e:
             self.controller.update_status(f"Erreur ouverture : {e}", "red")

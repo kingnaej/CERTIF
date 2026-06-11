@@ -81,6 +81,13 @@ hiddenimports = [
     'matplotlib.backends.backend_tkagg',
     'matplotlib.backends.backend_agg',
     'matplotlib.pyplot',
+    # --- MySQL
+    'mysql.connector',
+    'mysql.connector.locales',
+    'mysql.connector.plugins',
+    'mysql.connector.plugins.caching_sha2_password',
+    'mysql.connector.locales.eng.client_error',
+    'mysql.connector.plugins.mysql_native_password',
     # --- Docx / Word ---
     'docx',
     'docx2pdf',
