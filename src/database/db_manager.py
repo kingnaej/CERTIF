@@ -10,7 +10,7 @@ from mysql.connector import Error
 try:
     from mysql.connector.locales.eng import client_error
 except ImportError:
-    pass  # Si l'import échoue, on continue quand même
+    pass
 
 from src.utils.db_config import get_db_config, CONFIG_PATH, BASE_DIR
 from src.utils.paths import OUTPUT_DIR
@@ -124,6 +124,53 @@ class DatabaseManager:
         if saved and os.path.exists(saved):
             return saved
         return OUTPUT_DIR
+
+    # ============================================================
+    # NUMEROTATION AUTOMATIQUE - CERTIFICATS RESIDENCE
+    # ============================================================
+
+    def get_last_nieme_for_year(self, year: str) -> int:
+        """Retourne le dernier nieme_client dans la BDD pour une année. 0 si vide."""
+        conn = self._get_connection()
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT MAX(CAST(nieme_client AS UNSIGNED)) 
+            FROM certificats_residence 
+            WHERE annee = %s
+        """, (year,))
+        result = cursor.fetchone()
+        cursor.close()
+        conn.close()
+        return result[0] if result and result[0] is not None else 0
+
+    def get_next_nieme_for_year(self, year: str) -> int:
+        """
+        Retourne le prochain nieme_client pour une année.
+
+        - Si des certificats existent dans la BDD : continue la suite (MAX + 1)
+        - Si BDD vide pour cette année :
+          * Si c'est la PREMIERE ANNEE (setting 'residence_premier_numero' existe) : utilise cette valeur
+          * Sinon : commence à 1
+        """
+        last_in_db = self.get_last_nieme_for_year(year)
+
+        if last_in_db > 0:
+            # Des certificats existent déjà, on continue la suite
+            return last_in_db + 1
+
+        # BDD vide pour cette année - vérifier si c'est la première année du système
+        premier_numero = self.get_setting("residence_premier_numero")
+        if premier_numero:
+            try:
+                num = int(premier_numero)
+                # Supprimer le setting après utilisation (pour que les années suivantes commencent à 1)
+                # NON - on le garde pour cette année, les années suivantes n'auront pas de setting
+                return num
+            except ValueError:
+                pass
+
+        # Par défaut : commence à 1
+        return 1
 
     # ============================================================
     # CERTIFICATS RESIDENCE

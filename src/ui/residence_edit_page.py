@@ -57,17 +57,27 @@ class ResidenceEditPage(CTkFrame):
         self.form_frame = CTkFrame(scroll, fg_color="transparent")
         self.entries = {}
 
-        # Numero (nieme) - chiffres uniquement
-        CTkLabel(self.form_frame, text="Numero d'enregistrement (nieme) :", anchor="w").pack(fill="x", padx=10, pady=(5, 0))
-        self.entries["nieme_client"] = CTkEntry(self.form_frame, width=400, height=35)
-        self.entries["nieme_client"].pack(fill="x", padx=10, pady=(0, 10))
-        self.entries["nieme_client"].bind("<KeyRelease>", lambda e: self._only_digits(e, "nieme_client"))
+        # ============================================================
+        # NUMEROTATION EN LECTURE SEULE (non modifiable)
+        # ============================================================
+        CTkLabel(self.form_frame, text="--- NUMEROTATION (NON MODIFIABLE) ---",
+                 font=ctk.CTkFont(size=14, weight="bold"), text_color="#3B8ED0").pack(fill="x", padx=10, pady=(10, 5))
 
-        # Annee - chiffres uniquement, 4 max
+        # Annee (lecture seule)
         CTkLabel(self.form_frame, text="Annee :", anchor="w").pack(fill="x", padx=10, pady=(5, 0))
-        self.entries["annee"] = CTkEntry(self.form_frame, width=400, height=35)
-        self.entries["annee"].pack(fill="x", padx=10, pady=(0, 10))
-        self.entries["annee"].bind("<KeyRelease>", lambda e: self._only_digits(e, "annee", max_len=4))
+        self.lbl_annee_edit = CTkLabel(self.form_frame, text="", font=ctk.CTkFont(size=14, weight="bold"), text_color="gray")
+        self.lbl_annee_edit.pack(anchor="w", padx=10, pady=(0, 5))
+
+        # Nieme client (lecture seule)
+        CTkLabel(self.form_frame, text="Numero d'enregistrement (nieme) :", anchor="w").pack(fill="x", padx=10, pady=(5, 0))
+        self.lbl_nieme_edit = CTkLabel(self.form_frame, text="", font=ctk.CTkFont(size=14, weight="bold"), text_color="gray")
+        self.lbl_nieme_edit.pack(anchor="w", padx=10, pady=(0, 10))
+
+        # ============================================================
+        # Champs modifiables
+        # ============================================================
+        CTkLabel(self.form_frame, text="--- INFORMATIONS MODIFIABLES ---",
+                 font=ctk.CTkFont(size=14, weight="bold"), text_color="#3B8ED0").pack(fill="x", padx=10, pady=(10, 5))
 
         # Date de fin de validite - JJ/MM/AAAA
         CTkLabel(self.form_frame, text="Date de fin de validite (JJ/MM/AAAA) :", anchor="w").pack(fill="x", padx=10, pady=(5, 0))
@@ -195,9 +205,11 @@ class ResidenceEditPage(CTkFrame):
         self.selected_cert_id = cert_id
         self.old_paths = (cert.get("doc_path"), cert.get("pdf_path"))
 
+        # Afficher la numerotation en lecture seule (non modifiable)
+        self.lbl_annee_edit.configure(text=cert.get("annee", ""))
+        self.lbl_nieme_edit.configure(text=cert.get("nieme_client", ""))
+
         mapping = {
-            "nieme_client": "nieme_client",
-            "annee": "annee",
             "date_fin_validite": "date_fin_validite",
             "nom": "nom_client",
             "prenom": "prenom_client",
@@ -220,16 +232,12 @@ class ResidenceEditPage(CTkFrame):
     def on_modify(self):
         data = {k: v.get().strip() for k, v in self.entries.items()}
 
+        # Recuperer la numerotation depuis les labels (non modifiables)
+        data["annee"] = self.lbl_annee_edit.cget("text")
+        data["nieme_client"] = self.lbl_nieme_edit.cget("text")
+
         if not data["nom"] or not data["prenom"] or not self.selected_cert_id:
             self.controller.update_status("Erreur : Champs obligatoires manquants.", "red")
-            return
-
-        if not data["nieme_client"]:
-            self.controller.update_status("Erreur : Numero d'enregistrement est obligatoire.", "red")
-            return
-
-        if not data["annee"] or len(data["annee"]) != 4:
-            self.controller.update_status("Erreur : Annee doit contenir 4 chiffres.", "red")
             return
 
         ok, msg = self._validate_date(data["date_fin_validite"], "Date de fin de validite")
