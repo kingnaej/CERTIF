@@ -1,121 +1,45 @@
-# Guide de Compilation et d'Installation
+# CERTIF — Gestion des certificats administratifs
 
-## Prerequis
+CERTIF aide les agents de la mairie de Treichville à préparer et suivre les certificats administratifs. Le dépôt contient l’ancienne application Python et une nouvelle version Windows en C#.
 
-1. **Python 3.10+** installe sur Windows
-2. **Dependances Python** : `pip install customtkinter python-docx docx2pdf matplotlib pillow pyinstaller`
-3. **Inno Setup** (gratuit) : https://jrsoftware.org/isdl.php
-4. **Logo** : Placez votre `logo.png` dans `/assets/`
+## Version actuelle : C# 4.0.0
 
----
+La version C# est destinée à une démonstration hors ligne sur un seul PC. Elle utilise WPF pour l’interface et SQLite pour les données locales. Elle prend en charge les six types de certificats : résidence, vie majeur, vie mineur, entretien, non-remariage et non-divorce.
 
-## Architecture attendue avant build
+Elle comprend notamment la création du premier compte administrateur, les comptes et rôles, les dossiers et leur recherche, l’historique des versions, les brouillons, l’audit, les statistiques et la sauvegarde/restauration.
 
-```
-/mon_projet/
-├── main.py
-├── build.spec
-├── build.bat
-├── installer.iss
-├── convert_icon.py
-├── LICENSE.txt
-├── /src/
-│   ├── __init__.py
-│   ├── /database/
-│   │   ├── __init__.py
-│   │   └── db_manager.py
-│   ├── /generators/
-│   │   ├── __init__.py
-│   │   └── certificate_generator.py
-│   ├── /ui/
-│   │   ├── __init__.py
-│   │   ├── app.py
-│   │   ├── base_page.py
-│   │   ├── home_page.py
-│   │   ├── dashboard_page.py
-│   │   ├── residence_page.py
-│   │   ├── residence_create_page.py
-│   │   ├── residence_edit_page.py
-│   │   ├── residence_list_page.py
-│   │   ├── vie_page.py
-│   │   ├── vie_create_page.py
-│   │   ├── vie_edit_page.py
-│   │   ├── vie_list_page.py
-│   │   └── settings_page.py
-│   └── /utils/
-│       ├── __init__.py
-│       └── paths.py
-├── /templates/
-│   └── Certificat de residence Template.docx
-├── /assets/
-│   ├── logo.png
-│   └── logo.ico (genere par convert_icon.py)
-├── /base_donnees/ (vide, cree automatiquement)
-└── /sorties/ (vide, cree automatiquement)
+![Écran de premier démarrage de CERTIF](dotnet/certif-dashboard.png)
+
+## Installer et lancer
+
+L’installeur x64 est généré localement ici : `installer_output/csharp/CERTIF-4.0.0-Setup-x64.exe`. Le binaire n’est pas versionné dans Git ; les sources et les instructions pour le reconstruire se trouvent dans [`dotnet/README.md`](dotnet/README.md).
+
+La version installée fonctionne hors ligne et n’a pas besoin du SDK ni du runtime .NET sur le PC cible. Elle requiert Windows 10 version 1809 ou ultérieure en x64. Au premier lancement, crée ton propre compte administrateur ; aucun mot de passe par défaut n’est fourni. Les exemples de démonstration sont fictifs et se créent depuis l’application.
+
+**Microsoft Word installé est nécessaire à l’export fidèle en PDF/XPS.** Les DOCX sont produits à partir des six modèles Word du projet. Les données et documents de cette version restent sur le compte Windows courant, dans `%LOCALAPPDATA%\CommuneTreichville\CERTIF-4`.
+
+## Vérifications de la version C#
+
+- 41 contrôles métier et d’intégration passent, avec données fictives.
+- Les six modèles DOCX ont été rendus en PDF/XPS par Word ; les PDF ont été vérifiés pour le texte, les balises et la pagination.
+- L’installeur a passé un essai isolé d’installation, de lancement de l’export PDF puis de désinstallation.
+
+Cette version est une candidate de démonstration, pas une migration de production. Elle ne reprend pas la base MariaDB ni les comptes de l’ancienne application et ne synchronise pas plusieurs postes. L’ancienne application Python reste disponible comme référence dans [`README_PYTHON_LEGACY.md`](README_PYTHON_LEGACY.md).
+
+## Compiler et tester la version C#
+
+Les commandes et options complètes de publication autonome et de compilation Inno Setup sont dans [`dotnet/README.md`](dotnet/README.md). Depuis le dossier `dotnet/` avec le SDK .NET 10 :
+
+```powershell
+dotnet restore CERTIF.slnx
+dotnet run --project tests/Certif.Tests/Certif.Tests.csproj --no-restore
 ```
 
----
+L’installeur reconstruit est écrit dans `installer_output/csharp/`. Inno Setup 7 est requis pour cette étape.
 
-## Etape 0 : Convertir le logo PNG en ICO
+## Documentation du projet
 
-```bash
-python convert_icon.py
-```
-
-Cree automatiquement `assets/logo.ico` avec les resolutions 16x16 a 256x256.
-
----
-
-## Etape 1 : Remplacer paths.py
-
-Remplacez `src/utils/paths.py` par celui fourni.
-Gere automatiquement :
-- **Mode developpement** : donnees dans le dossier projet
-- **Mode installe** : donnees dans `AppData/Local/CommuneTreichville/`
-
----
-
-## Etape 2 : Compiler avec PyInstaller
-
-### Methode A - Ligne de commande
-```bash
-pyinstaller build.spec --clean --noconfirm
-```
-
-### Methode B - Script batch (recommande)
-Double-cliquez sur `build.bat`.
-
-Resultat : dossier `dist/CommuneTreichville/` avec l'executable et dependances.
-
----
-
-## Etape 3 : Creer l'installeur Windows (style VS Code)
-
-1. Installez **Inno Setup 6** : https://jrsoftware.org/isdl.php
-2. Ouvrez `installer.iss` dans Inno Setup
-3. Appuyez sur **F9** (Build)
-
-Le fichier `Setup_CommuneTreichville.exe` est genere dans `installer_output/`.
-
----
-
-## Distribution
-
-Distribuez le fichier :
-```
-Setup_CommuneTreichville.exe
-```
-
-L'utilisateur double-clique, accepte la licence, choisit le dossier d'installation.
-Les donnees (base de donnees et certificats) sont stockees dans `AppData/Local/CommuneTreichville/`.
-
----
-
-## Notes importantes
-
-- **Base de donnees** : Creee automatiquement au premier lancement
-- **Mot de passe admin** : Par defaut `TreichvilleAdmin`
-- **Microsoft Word** : Necessaire pour la conversion PDF. Si absent, le `.docx` est genere et un message invite a installer Word ou LibreOffice
-- **Domicile** : Fixe a "Treichville", non modifiable
-- **Date d'emission** : Generee automatiquement (JJ/MM/AAAA du jour)
-- **Validation** : Annee et periode = 4 chiffres, dates = JJ/MM/AAAA
+- [Roadmap de la refonte C#](ROADMAP_REFONTE_CSHARP.md)
+- [Mémoire de continuité entre sessions](memory.md)
+- [Analyse technique de l’existant et des choix de technologie](ANALYSE_REFONTE_CSHARP.md)
+- [Guide de l’ancienne version Python](README_PYTHON_LEGACY.md)
