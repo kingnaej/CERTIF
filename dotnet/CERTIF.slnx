@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Certif.Core/Certif.Core.csproj" />
+    <Project Path="src/Certif.Desktop/Certif.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Certif.Tests/Certif.Tests.csproj" />
+  </Folder>
+</Solution>
