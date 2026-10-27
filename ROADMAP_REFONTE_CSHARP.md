@@ -1,10 +1,10 @@
 # CERTIF — Roadmap C# / soutenance
 
-Dernière mise à jour : 27 octobre 2026. État de référence après la création de l’installateur candidat 4.0.0.
+Dernière mise à jour : 27 octobre 2026. Le changement de base vers MySQL/XAMPP est en cours de validation ; l’installateur 4.0.0 SQLite n’est plus la version de démonstration visée.
 
 ## Objectif
 
-Fournir une application Windows élégante et réellement utilisable pour une démonstration locale, hors ligne et sur un seul poste. La version Python/MariaDB reste intacte et séparée. La version C# n’importe pas les données de l’ancienne application et ne doit pas être présentée comme une migration de production.
+Fournir l’application Windows C# déjà construite, avec une interface fonctionnelle et une base MySQL/XAMPP renforcée pour la démonstration locale hors ligne sur un seul poste. Le périmètre fonctionnel et le parcours de l’application C# restent ceux de CERTIF ; les fichiers de référence servent à la démarche MERISE et à l’analyse de l’existant, pas à imposer les fonctionnalités de l’ancien système. Aucun import des données historiques n’est inclus.
 
 Documents liés : [mémoire intersessions](memory.md), [analyse initiale](ANALYSE_REFONTE_CSHARP.md), [documentation de la version C#](dotnet/README.md).
 
@@ -13,9 +13,9 @@ Documents liés : [mémoire intersessions](memory.md), [analyse initiale](ANALYS
 | Domaine | État au 27/10/2026 | Preuve / limite |
 |---|---|---|
 | Périmètre | Démo sur un PC, hors ligne | Confirmé par l’utilisateur ; date de soutenance encore inconnue |
-| Application | C#/.NET 10, WPF/XAML, métier en C#, SQLite locale | Solution `dotnet/CERTIF.slnx` ; application de démonstration séparée de Python/MariaDB |
+| Application | C#/.NET 10, WPF/XAML, métier en C#, MySQL/MariaDB locale XAMPP | Solution `dotnet/CERTIF.slnx` ; même périmètre fonctionnel C# |
 | UI/UX | Shell WPF institutionnel bleu/turquoise, premier écran et création sécurisée du premier administrateur | Capture de l’écran d’accueil vérifiée à 1775 × 1025 ; recette interactive clavier/mise à l’échelle encore à faire |
-| Fonctionnel | Six catégories, dossiers, rôles, comptes, audit, statistiques, versions, brouillons et sauvegarde/restauration | 41 contrôles métier/intégration automatisés réussis ; recette manuelle complète avec l’utilisateur restante |
+| Fonctionnel | Six catégories, dossiers, rôles, comptes, audit, statistiques, versions, brouillons et sauvegarde/restauration | 46 contrôles passent sur MariaDB 10.4/XAMPP ; recette installée complète restante |
 | Documents | DOCX générés sur les six modèles existants, PDF/XPS rendus par Word isolé | Six PDF réels, chacun sur une page, contenu extrait, aucune balise restante ; rendu visuel inspecté |
 | Déploiement | Inno Setup 7.1.0, application autonome x64 | Installation isolée : installateur 0, worker Word/PDF 0, désinstallation 0 ; installation sur le profil réel de l’utilisateur encore à faire |
 | Soutenance | Pas encore prête à présenter comme recette finale | Répétition chronométrée, configuration du projecteur et plan de secours restant à réaliser |
@@ -23,7 +23,7 @@ Documents liés : [mémoire intersessions](memory.md), [analyse initiale](ANALYS
 ## Choix techniques retenus
 
 - **C# / .NET 10 / WPF-XAML** : application de bureau Windows native ; moteur métier en C#. Aucun composant C++ ou Rust n’est développé : il n’apporte pas de bénéfice justifié à ce périmètre.
-- **SQLite locale** : adaptée à la démonstration autonome monoposte. Les données et documents sont conservés dans `%LOCALAPPDATA%\CommuneTreichville\CERTIF-4`, en dehors du répertoire du programme.
+- **MySQL/MariaDB XAMPP** : requis par la démonstration afin de pouvoir présenter une base relationnelle réelle dans phpMyAdmin. Tables InnoDB, `utf8mb4`, relations avec clés étrangères, enfants de certificats normalisés, séquences atomiques, journal protégé par déclencheurs et sauvegarde/restauration dans une base distincte. Les fichiers de documents et les secrets de connexion restent sous le profil Windows.
 - **DOCX + Microsoft Word** : le code C# remplace les balises dans les six vrais modèles Word. Word, déjà présent sur le poste de développement (Office LTSC 2024), produit PDF et XPS dans un processus isolé. Microsoft Word installé est donc un prérequis de l’export PDF fidèle ; l’application et les modèles fonctionnent sans Internet, mais l’export PDF n’est pas garanti sur un poste sans Word.
 - **Installateur Inno Setup autonome** : aucun SDK/runtime .NET ni accès Internet ne sont requis sur le poste cible. La cible du script est x64, Windows 10 version 1809 ou ultérieure.
 - Aucun plugin UI/UX supplémentaire n’a été installé : l’interface WPF native n’en a pas besoin pour ce livrable et un plugin externe n’améliorerait pas les fonctions testées.
@@ -32,7 +32,7 @@ La base MariaDB et l’ancienne application Python ne sont ni modifiées par la 
 
 ## Livrable à tester
 
-- Installateur : `installer_output/csharp/CERTIF-4.0.0-Setup-x64.exe`
+- Installateur C# MySQL 4.1.0 : à reconstruire et tester avant remise.
 - Taille : environ 44,6 Mio.
 - SHA-256 : `0F5C54AE362584A69E614591BD6A9B33DEBF05CB28FFAFFB256E7209A5BDD976`
 - Compilation reproductible : `dotnet/installer.iss` et `dotnet/README.md`.
@@ -95,13 +95,15 @@ La base MariaDB et l’ancienne application Python ne sont ni modifiées par la 
 
 ### Phase 7 — Migration, partage et fiabilité de production — différée
 
-- [x] Pour la soutenance, isoler cette version dans une base SQLite locale plutôt que toucher MariaDB.
+- [x] Basculer le stockage de la version C# vers la base MySQL/MariaDB locale XAMPP demandée par l’utilisateur.
+- [x] Enregistrer les enfants des certificats entretien et vie mineur en lignes relationnelles tout en conservant le parcours de saisie et de génération existant.
+- [ ] Finir la recette d’installation propre, création automatique du schéma, affichage phpMyAdmin et données de démonstration.
 - [ ] Concevoir séparément un import contrôlé depuis Python/MariaDB si demandé : inventaire, mapping, dates, fichiers, historique, répétabilité et retour arrière.
-- [ ] Ne pas activer deux applications en écriture sur les mêmes données ; ne pas considérer SQLite comme une base partagée entre postes.
+- [ ] Ne pas importer l’ancien jeu de données ni faire écrire les deux applications dans la même base.
 
 ### Phase 8 — Qualité — partiellement validée
 
-- [x] 41 contrôles automatisés passent : six DOCX, validations, rôles, audit, conflit, brouillon, recherche, statistiques et restauration.
+- [x] 46 contrôles passent sur MariaDB après normalisation des enfants, contraintes SQL et vérifications de restauration dans une base distincte.
 - [x] Six PDF réels vérifiés : texte présent, aucune balise de modèle, une page chacun et vérification visuelle.
 - [x] Capture réelle de la fenêtre d’accueil inspectée.
 - [ ] Faire la recette interactive intégrale sur la machine qui servira à la soutenance.
@@ -111,7 +113,8 @@ La base MariaDB et l’ancienne application Python ne sont ni modifiées par la 
 
 - [x] Compiler le script Inno Setup sans erreur ni avertissement d’architecture.
 - [x] Inclure l’exécutable autonome, les modèles, la licence et la documentation ; stocker les données hors du programme.
-- [x] Installer dans un dossier temporaire, lancer l’export PDF avec le worker installé, désinstaller ; codes de retour 0.
+- [x] Installer dans un dossier temporaire puis désinstaller ; codes de retour 0, dossier de test supprimé.
+- [ ] Dans l’application installée, connecter XAMPP, créer le schéma et le premier compte, puis vérifier l’export PDF.
 - [x] Confirmer l’absence de dépendance au SDK .NET et à Internet dans la distribution.
 - [ ] Installer avec cet installateur sur le profil normal de l’utilisateur, vérifier le raccourci et faire le parcours d’accueil avant le jury.
 - [ ] Vérifier que les données de démonstration restent présentes après une désinstallation de test, si celle-ci est faite après saisie.
@@ -127,4 +130,4 @@ La base MariaDB et l’ancienne application Python ne sont ni modifiées par la 
 
 ## Définition de terminé
 
-La candidate 4.0.0 est **testable dès maintenant** sur le PC cible prévu : l’installateur et la chaîne Word ont passé un essai isolé. La soutenance n’est pas encore déclarée « prête » tant que l’utilisateur n’a pas installé la version, parcouru les fonctions à l’écran, vérifié son installation réelle et répété le scénario avec les contraintes de sa salle.
+La candidate 4.1.0 est construite ; la base MySQL de développement passe les 46 contrôles et l’installateur passe son essai isolé d’installation/désinstallation. Le premier démarrage interactif et l’export depuis l’application installée restent à valider. La soutenance ne sera déclarée prête qu’après installation utilisateur, recette interactive et répétition du scénario.

@@ -53,7 +53,7 @@ public partial class MainWindow:Window
     StackPanel Col(double spacing=10)=>new(){Orientation=Orientation.Vertical,Margin=new Thickness(0,0,0,spacing)};
     void SetPage(string title,string subtitle,string key)
     {
-        page=key;SectionTitle.Text=title;SectionSubtitle.Text=subtitle;Status.Text="Prêt · Données enregistrées localement";dirty=false;
+        page=key;SectionTitle.Text=title;SectionSubtitle.Text=subtitle;Status.Text="Prêt · MySQL/XAMPP";dirty=false;
     }
     void BuildNavigation()
     {
@@ -310,7 +310,7 @@ public partial class MainWindow:Window
     }
     async Task SeedDemo()
     {
-        if(MessageBox.Show("Créer six exemples avec des personnes fictives ? Ces fiches seront enregistrées dans la base locale de démonstration et pourront être archivées ensuite.","Exemples de démonstration",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
+        if(MessageBox.Show("Créer six exemples avec des personnes fictives ? Ces fiches seront enregistrées dans la base MySQL locale de démonstration et pourront être archivées ensuite.","Exemples de démonstration",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
         if(store.Search().Total>0){MessageBox.Show("Cette base contient déjà des dossiers. Les exemples restent disponibles après création manuelle.","Exemples",MessageBoxButton.OK,MessageBoxImage.Information);return;}
         string[] people={"KOUASSI","KOFFI","YAO","TRAORÉ","DIALLO","N’GUESSAN"};int index=0;
         try
@@ -371,7 +371,7 @@ public partial class MainWindow:Window
     }
     void MakeBackup()
     {
-        var dialog=new SaveFileDialog{FileName="CERTIF-Sauvegarde-"+DateTime.Today.ToString("yyyy-MM-dd")+".zip",Filter="Sauvegarde CERTIF (*.zip)|*.zip"};if(dialog.ShowDialog(this)!=true)return;try{store.Backup(dialog.FileName);MessageBox.Show("La base locale et ses documents ont été sauvegardés.","Sauvegarde",MessageBoxButton.OK,MessageBoxImage.Information);}catch(Exception ex){MessageBox.Show(ex.Message,"Sauvegarde",MessageBoxButton.OK,MessageBoxImage.Error);}
+        var dialog=new SaveFileDialog{FileName="CERTIF-Sauvegarde-"+DateTime.Today.ToString("yyyy-MM-dd")+".zip",Filter="Sauvegarde CERTIF (*.zip)|*.zip"};if(dialog.ShowDialog(this)!=true)return;try{store.Backup(dialog.FileName);MessageBox.Show("La base MySQL et les documents ont été sauvegardés.","Sauvegarde",MessageBoxButton.OK,MessageBoxImage.Information);}catch(Exception ex){MessageBox.Show(ex.Message,"Sauvegarde",MessageBoxButton.OK,MessageBoxImage.Error);}
     }
     void RestoreBackup()
     {

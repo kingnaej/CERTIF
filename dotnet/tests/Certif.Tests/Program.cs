@@ -2,6 +2,8 @@ using Certif.Core;
 using System.IO.Compression;
 using System.Xml.Linq;
 
+var cs=Environment.GetEnvironmentVariable("CERTIF_TEST_MYSQL");if(string.IsNullOrWhiteSpace(cs)){Console.WriteLine("IGNORÉ — définir CERTIF_TEST_MYSQL vers une base MariaDB/MySQL de test vide.");return;}
+DatabaseSettings.UseConnectionString(cs);
 var keepRoot=args.Length>0;var root=keepRoot?Path.GetFullPath(args[0]):Path.Combine(Path.GetTempPath(),"certif-tests-"+Guid.NewGuid().ToString("N"));
 var assertions=0;
 void Check(bool condition,string message){if(!condition)throw new Exception(message);assertions++;}
@@ -17,7 +19,7 @@ try
     {
         var data=new CertificateData{Kind=kind.Key};foreach(var f in kind.Fields)data.Values[f.Key]=Sample(f.Key,f);
         if(kind.Children)data.Children=[new("KOUASSI","Aya","12/06/2014","Abidjan"),new("KOUASSI","Ibrahim","09/09/2017","Treichville")];
-        Check(Catalog.Validate(data).Count==0,$"validation {kind.Key}");var rel=store.Save(data);var doc=store.Versions(rel.Id).Single();var output=store.Resolve(doc.Docx);Documents.MakeDocx(Catalog.Get(kind.Key),store.DocumentData(doc.Id),rel.Number.Split('/')[0],output);Check(File.Exists(output),"création Word "+kind.Key);
+        Check(Catalog.Validate(data).Count==0,$"validation {kind.Key}");var rel=store.Save(data);if(kind.Children)Check(rel.Data.Children.Count==2,"enfants relationnels "+kind.Key);var doc=store.Versions(rel.Id).Single();var output=store.Resolve(doc.Docx);Documents.MakeDocx(Catalog.Get(kind.Key),store.DocumentData(doc.Id),rel.Number.Split('/')[0],output);Check(File.Exists(output),"création Word "+kind.Key);
         using var z=ZipFile.OpenRead(output);var xml=z.Entries.Where(x=>x.FullName.StartsWith("word/")&&x.FullName.EndsWith(".xml")).Select(x=>{using var s=x.Open();return XDocument.Load(s);}).ToArray();var content=string.Concat(xml.SelectMany(x=>x.Descendants().Where(e=>e.Name.LocalName=="t").Select(e=>e.Value)));Check(!System.Text.RegularExpressions.Regex.IsMatch(content,@"\{[^{}]+\}"),"balise résiduelle "+kind.Key);if(kind.Children){Check(content.Contains("Aya")&&content.Contains("Ibrahim"),"enfants répétés "+kind.Key);Check(content.Contains("KOUASSI Aya née le 12/06/2014 à Abidjan")&&content.Contains("KOUASSI Ibrahim née le 09/09/2017 à Treichville"),"espaces et contenu des enfants "+kind.Key);}if(kind.Key is "residence" or "non_remariage")Check(content.Contains("KOUASSI Aminata"),"séparation nom/prénoms "+kind.Key);
     }
     store.Logout();store.Login("admin.demo","Demonstration-Securisee-2026");
@@ -26,9 +28,10 @@ try
     try{store.Save(first.Data,first.Id,first.Version);throw new Exception("conflit de version non détecté");}catch(InvalidOperationException e)when(e.Message.Contains("modifié")){assertions++;}
     store.Draft(new CertificateData{Kind="residence",Values=new(){{"nom","Brouillon"}}});Check(store.Draft("residence")?.Values["nom"]=="Brouillon","sauvegarde brouillon");
     var stats=store.Stats(DateTime.Today.Year);Check(stats.Total==6,"statistiques 6 types");Check(store.Audits().Count>5,"audit métier");
-    try{using var c=new Microsoft.Data.Sqlite.SqliteConnection(new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder{DataSource=store.DatabasePath,Pooling=false}.ToString());c.Open();using var q=c.CreateCommand();q.CommandText="UPDATE audit SET action='altérée'";q.ExecuteNonQuery();throw new Exception("journal modifiable");}catch(Microsoft.Data.Sqlite.SqliteException){assertions++;}
+    try{using var c=new MySqlConnector.MySqlConnection(DatabaseSettings.ConnectionString);c.Open();using var q=c.CreateCommand();q.CommandText="UPDATE audit SET action='altérée'";q.ExecuteNonQuery();throw new Exception("journal modifiable");}catch(MySqlConnector.MySqlException){assertions++;}
+    try{using var c=new MySqlConnector.MySqlConnection(DatabaseSettings.ConnectionString);c.Open();using var q=c.CreateCommand();q.CommandText="INSERT INTO certificate_children(certificate_id,position,nom,prenom,naissance,lieu) VALUES((SELECT id FROM certificates WHERE kind='entretien' LIMIT 1),8,'Test','Enfant','01/01/2020','Abidjan')";q.ExecuteNonQuery();throw new Exception("contrainte de rang enfant absente");}catch(MySqlConnector.MySqlException){assertions++;}
     store.SetActive(sec,false);try{store.Login("agent.demo","Secretaire-Securisee-2026");throw new Exception("compte désactivé connecté");}catch(UnauthorizedAccessException){assertions++;}
-    string backup=Path.Combine(Path.GetTempPath(),"certif-test-"+Guid.NewGuid().ToString("N")+".zip");store.Backup(backup);string restored=Path.Combine(Path.GetTempPath(),"certif-restored-"+Guid.NewGuid().ToString("N"));Store.Restore(backup,restored);var copy=new Store(restored);Check(copy.NeedsSetup()==false,"restauration admin");File.Delete(backup);Directory.Delete(restored,true);
+    string backup=Path.Combine(Path.GetTempPath(),"certif-test-"+Guid.NewGuid().ToString("N")+".zip");store.Backup(backup);string restored=Path.Combine(Path.GetTempPath(),"certif-restored-"+Guid.NewGuid().ToString("N"));Store.Restore(backup,restored);Check(DatabaseSettings.Load(Path.Combine(restored,"database.json")),"profil DB restauré");var copy=new Store(restored);Check(copy.NeedsSetup()==false,"restauration admin");copy.Login("admin.demo","Demonstration-Securisee-2026");Check(copy.Search().Total==6,"restauration des six dossiers");copy.Logout();File.Delete(backup);Directory.Delete(restored,true);
     Console.WriteLine($"OK — {assertions} contrôles ; six DOCX, sécurité, journal, conflits, brouillon, recherche et sauvegarde.");
 }
 finally{if(!keepRoot&&Directory.Exists(root))Directory.Delete(root,true);}
