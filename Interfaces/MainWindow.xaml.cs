@@ -58,10 +58,10 @@ public partial class MainWindow:Window
     void BuildNavigation()
     {
         Nav.Children.Clear();
-        LogoutButton.Visibility=user==null?Visibility.Collapsed:Visibility.Visible;
+        RecoveryButton.Visibility=LogoutButton.Visibility=user==null?Visibility.Collapsed:Visibility.Visible;
         if(user==null)return;
         AddNav("Accueil","⌂",()=>Home());
-        AddNav("Dossiers","▤",()=>ListPage());
+        AddNav("Dossiers","▤",()=>ListPage()); AddCertificateMenu();
         if(user?.Admin==true)
         {
             var head=Txt("ADMINISTRATION",10,"#8EA6B7",true);head.Margin=new Thickness(13,18,0,7);Nav.Children.Add(head);
@@ -74,21 +74,27 @@ public partial class MainWindow:Window
     }
     void AddNav(string label,string icon,Action go)
     {
-        var active=page==label||label=="Accueil"&&Catalog.Kinds.Any(k=>k.Label==page);
+        var active=page==label;
         var b=new Button{HorizontalContentAlignment=HorizontalAlignment.Left,Background=active?B("#22475D"):Brushes.Transparent,Foreground=active?Brushes.White:B("#D4E0E8"),BorderThickness=new Thickness(0),Padding=new Thickness(14,10,8,10),Margin=new Thickness(0,2,0,2),FontSize=13,FontWeight=active?FontWeights.SemiBold:FontWeights.Normal,Cursor=Cursors.Hand,Content=new StackPanel{Orientation=Orientation.Horizontal,Children={Txt(icon,17,active?"#67D4CD":"#91AABA",true),new TextBlock{Text=label,Foreground=active?Brushes.White:B("#D4E0E8"),FontSize=13,Margin=new Thickness(13,2,0,0)}}}};
         b.Style=(Style)FindResource("NavButton");
-        b.Click+=(_,_)=>Navigate(go);Nav.Children.Add(b);
+        b.Tag=label; b.Click+=(_,_)=>Navigate(go);Nav.Children.Add(b);
     }
     void Navigate(Action go)
     {
-        if(busy)return;
-        if(dirty&&MessageBox.Show("Enregistrer ce brouillon avant de changer d’écran ?","Brouillon",MessageBoxButton.YesNoCancel,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;
-        if(dirty&&inputs.Count>0)PersistDraft();
-        go();
+        if(busy || user==null)return;
+        if (dirty)
+        {
+            var choice = MessageBox.Show("Enregistrer ce brouillon avant de changer d’écran ?", "Brouillon", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+            if (choice == MessageBoxResult.Cancel) return;
+            if (choice == MessageBoxResult.Yes && inputs.Count > 0) PersistDraft();
+        }
+        try { store.Current(); go(); }
+        catch (UnauthorizedAccessException) { ShowLogin(false); Status.Text="Session expirée. Reconnectez-vous."; }
+        catch (Exception ex) { Status.Text=ex.Message; }
     }
     void ShowLogin(bool setup)
     {
-        user=null;UserName.Text="";UserRole.Text="";BuildNavigation();SectionTitle.Text=setup?"Bienvenue dans CERTIF":"Connexion";SectionSubtitle.Text=setup?"Créez le compte administrateur de cet espace.":"Connectez-vous à votre espace de travail.";
+        ClearSessionView();user=null;UserName.Text="";UserRole.Text="";BuildNavigation();SectionTitle.Text=setup?"Bienvenue dans CERTIF":"Connexion";SectionSubtitle.Text=setup?"Créez le compte administrateur de cet espace.":"Connectez-vous à votre espace de travail.";
         var root=new Grid{HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,MaxWidth=900};
         root.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1.04,GridUnitType.Star)});root.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});
         var brand=new Border{Background=B("#102B42"),CornerRadius=new CornerRadius(18,0,0,18),Padding=new Thickness(38),Child=new StackPanel{VerticalAlignment=VerticalAlignment.Center}};
@@ -103,7 +109,8 @@ public partial class MainWindow:Window
         PasswordBox? confirm=null;if(setup){form.Children.Add(Txt("Confirmer le mot de passe",12,"#526A7B",true));confirm=new PasswordBox{Padding=new Thickness(12),Height=44,FontSize=14,BorderBrush=B("#DCE4EA"),BorderThickness=new Thickness(1),Margin=new Thickness(0,5,0,12)};form.Children.Add(confirm);}
         var error=Txt("",12,"#B42318");error.Margin=new Thickness(0,0,0,12);form.Children.Add(error);
         var submit=new Button{Content=setup?"Créer mon espace":"Se connecter",Style=(Style)FindResource("Primary"),Height=46};
-        form.Children.Add(submit);submit.Click+=async(_,_)=>{submit.IsEnabled=false;try{if(setup){if(password.Password!=confirm!.Password)throw new InvalidOperationException("Les mots de passe ne correspondent pas.");store.Setup(login.Text,name!.Text,password.Password);}user=store.Login(login.Text,password.Password);BuildNavigation();Home();}catch(Exception ex){error.Text=ex.Message;submit.IsEnabled=true;}};
+        form.Children.Add(submit);submit.Click+=(_,_)=>{submit.IsEnabled=false;try{if(setup){if(password.Password!=confirm!.Password)throw new InvalidOperationException("Les mots de passe ne correspondent pas.");store.Setup(login.Text,name!.Text,password.Password);}user=store.Login(login.Text,password.Password);Home();OfferRecoveryCode();}catch(Exception ex){error.Text=ex.Message;submit.IsEnabled=true;}};
+        if(!setup)form.Children.Add(Btn("Mot de passe oublié ?",(_,_)=>ShowRecovery(login.Text)));
         PageHost.Content=Card(root,0);Status.Text="Vos données restent sur cet ordinateur.";Dispatcher.BeginInvoke(()=>login.Focus());
     }
     TextBox AddInput(Panel parent,string hint,string value="")
@@ -120,7 +127,7 @@ public partial class MainWindow:Window
         var grid=new UniformGrid{Columns=3,Margin=new Thickness(0,0,0,20)};foreach(var k in Catalog.Kinds)
         {
             var panel=new StackPanel();var badge=new Border{Width=37,Height=37,CornerRadius=new CornerRadius(10),Background=B("#E9F6F5"),Child=Txt(k.Label=="Résidence"?"⌂":k.Children?"♙":"✳",18,"#087E8B",true)};((TextBlock)badge.Child).HorizontalAlignment=HorizontalAlignment.Center;((TextBlock)badge.Child).VerticalAlignment=VerticalAlignment.Center;panel.Children.Add(badge);var name=Txt(k.Label,15,null,true);name.Margin=new Thickness(0,12,0,5);panel.Children.Add(name);panel.Children.Add(Txt(k.Description,11,"#6B7F90"));
-            var card=Card(panel,17);card.Margin=new Thickness(0,0,12,12);var button=new Button{Content=card,Background=Brushes.Transparent,BorderThickness=new Thickness(0),Padding=new Thickness(0),HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch,Cursor=Cursors.Hand};button.Click+=(_,_)=>Editor(k.Key,null);grid.Children.Add(button);
+            var card=Card(panel,17);card.Margin=new Thickness(0,0,12,12);var button=new Button{Content=card,Background=Brushes.Transparent,BorderThickness=new Thickness(0),Padding=new Thickness(0),HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch,Cursor=Cursors.Hand};button.Click+=(_,_)=>Navigate(()=>Editor(k.Key,null));grid.Children.Add(button);
         }stack.Children.Add(grid);
         var recent=Section("Activité récente");var list=store.Search(page:0).Items.Take(5).ToArray();if(list.Length==0)recent.Children.Add(Empty("Vos derniers dossiers apparaîtront ici.","Les dossiers créés aujourd’hui seront visibles sur cet écran."));else foreach(var c in list){var row=new DockPanel{Margin=new Thickness(0,4,0,4)};var text=new StackPanel();text.Children.Add(Txt(c.Name.Trim(),13,null,true));text.Children.Add(Txt(c.Type+"  ·  "+c.Number,11,"#6B7F90"));var status=Txt(c.Status,11,c.State=="ready"?"#178561":"#A06517",true);DockPanel.SetDock(status,Dock.Right);row.Children.Add(status);row.Children.Add(text);recent.Children.Add(row);recent.Children.Add(new Border{Height=1,Background=B("#ECF0F3"),Margin=new Thickness(0,8,0,0)});}stack.Children.Add(Card(recent));
         PageHost.Content=root;
@@ -275,7 +282,7 @@ public partial class MainWindow:Window
         else if(!word)MessageBox.Show("La génération a échoué.\n\n"+error,"Génération",MessageBoxButton.OK,MessageBoxImage.Error);
     }
     void Busy(bool value,string message){busy=value;Status.Text=message;Mouse.OverrideCursor=value?Cursors.Wait: null;}
-    void Logout_Click(object sender,RoutedEventArgs e){if(busy)return;try{store.Logout();}catch{}user=null;ShowLogin(false);}
+    void Logout_Click(object sender,RoutedEventArgs e){if(busy||user==null)return;if(dirty)PersistDraft();try{store.Logout();}catch{}user=null;ShowLogin(false);}
     void Window_PreviewKeyDown(object sender,KeyEventArgs e)
     {
         if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.S&&dirty){PersistDraft();Status.Text="Brouillon enregistré.";e.Handled=true;}

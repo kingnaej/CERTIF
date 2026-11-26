@@ -62,7 +62,7 @@ Dans le même fichier, PageHost accueille le contenu de la page sélectionnée.
 
 D:\Tech Projects\Certif_App\Interfaces\MainWindow.xaml.cs
 
-Ligne 187   |   Ctrl+F : foreach(var field in group)
+Ligne 194   |   Ctrl+F : foreach(var field in group)
 
 Chaque champ prévu pour le type de certificat choisi reçoit un contrôle de saisie.
 
@@ -70,7 +70,7 @@ Chaque champ prévu pour le type de certificat choisi reçoit un contrôle de sa
 
 D:\Tech Projects\Certif_App\Interfaces\MainWindow.xaml.cs
 
-Ligne 243   |   Ctrl+F : async Task SaveForm(
+Ligne 250   |   Ctrl+F : async Task SaveForm(
 
 Montre ReadForm, Catalog.Validate puis store.Save pour expliquer le parcours des données.
 
@@ -86,7 +86,7 @@ La requête utilise les colonnes de certif_demo, dont certif_kind, certif_name e
 
 D:\Tech Projects\Certif_App\Interfaces\MainWindow.xaml.cs
 
-Ligne 269   |   Ctrl+F : RenderAsync(docx,pdfPath,xps)
+Ligne 276   |   Ctrl+F : RenderAsync(docx,pdfPath,xps)
 
 Juste au-dessus, MakeDocx remplit le modèle. RenderAsync lance la conversion PDF/XPS.
 

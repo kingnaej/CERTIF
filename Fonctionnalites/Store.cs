@@ -5,7 +5,7 @@ using System.Text.Json;
 using System.IO.Compression;
 namespace Certif.Core;
 
-public sealed class Store
+public sealed partial class Store
 {
     sealed record DumpRow(string Table,string[] Columns,JsonElement[] Values);
     readonly string connectionString;
@@ -53,7 +53,7 @@ public sealed class Store
     }
     public void SetActive(long id,bool active){using var c=Open();using var t=c.BeginTransaction();var u=Require(c,t,true);if(Execute(c,t,"UPDATE users SET active=@p0,failures=0,locked='' WHERE id_user=@p1 AND user_role='secretary'",active?1:0,id)!=1)throw new InvalidOperationException("Sélectionnez un secrétaire.");Execute(c,t,"DELETE FROM sessions WHERE userID=@p0",id);Log(c,t,u,active?"Réactivation du compte":"Désactivation du compte",null,new{id});t.Commit();}
     public void ResetPassword(long id,string password){if(password.Length<Passwords.MinimumLength)throw new InvalidOperationException("4 caractères minimum.");var hash=Passwords.Hash(password);using var c=Open();using var t=c.BeginTransaction();var u=Require(c,t,true);if(Execute(c,t,"UPDATE users SET user_password=@p0,failures=0,locked='' WHERE id_user=@p1 AND user_role='secretary'",hash,id)!=1)throw new InvalidOperationException("Sélectionnez un secrétaire.");Execute(c,t,"DELETE FROM sessions WHERE userID=@p0",id);Log(c,t,u,"Réinitialisation du mot de passe",null,new{id});t.Commit();}
-    public void ChangePassword(string old,string password){if(password.Length<Passwords.MinimumLength)throw new InvalidOperationException("4 caractères minimum.");using var c=Open();using var t=c.BeginTransaction();var u=Require(c,t);if(!Passwords.Verify(old,(string)Scalar(c,t,"SELECT user_password FROM users WHERE id_user=@p0",u.Id)!))throw new InvalidOperationException("Mot de passe actuel incorrect.");Execute(c,t,"UPDATE users SET user_password=@p0 WHERE id_user=@p1",Passwords.Hash(password),u.Id);Execute(c,t,"DELETE FROM sessions WHERE userID=@p0 AND token<>@p1",u.Id,TokenHash(Token!));Log(c,t,u,"Changement du mot de passe");t.Commit();}
+    public void ChangePassword(string old,string password){if(password.Length<Passwords.MinimumLength)throw new InvalidOperationException("4 caractères minimum.");using var c=Open();using var t=c.BeginTransaction();var u=Require(c,t);if(!Passwords.Verify(old,(string)Scalar(c,t,"SELECT user_password FROM users WHERE id_user=@p0",u.Id)!))throw new InvalidOperationException("Mot de passe actuel incorrect.");Execute(c,t,"UPDATE users SET user_password=CONCAT(@p0,SUBSTRING(user_password,IFNULL(NULLIF(LOCATE('|',user_password),0),CHAR_LENGTH(user_password)+1))) WHERE id_user=@p1",Passwords.Hash(password),u.Id);Execute(c,t,"DELETE FROM sessions WHERE userID=@p0 AND token<>@p1",u.Id,TokenHash(Token!));Log(c,t,u,"Changement du mot de passe");t.Commit();}
     const string SelectCert="SELECT c.certif_id,c.certif_kind,c.certif_name,c.certif_number,c.certif_version,c.certif_state,c.created,c.updated,u.user_name,c.data_certif FROM certificates c JOIN users u ON u.id_user=c.created_by ";
     static Certificate ReadCert(MySqlDataReader r)=>new(r.GetInt64(0),r.GetString(1),r.GetString(2),r.GetString(3),r.GetInt32(4),r.GetString(5),r.GetDateTime(6).ToString("s"),r.GetDateTime(7).ToString("s"),r.GetString(8),r.GetString(9));
     public Certificate Get(long id){using var c=Open();Require(c,null);return Get(c,null,id);}

@@ -141,7 +141,7 @@ BT /F4 10 Tf 12 TL ET
 BT 1 0 0 1 42 606.8898 Tm (D:\\Tech Projects\\Certif_App\\Interfaces\\MainWindow.xaml.cs) Tj T* ET
 .137255 .243137 .301961 rg
 BT /F4 10 Tf 12 TL ET
-BT 1 0 0 1 42 588.8898 Tm (Ligne 187   |   Ctrl+F : foreach\(var field in group\)) Tj T* ET
+BT 1 0 0 1 42 588.8898 Tm (Ligne 194   |   Ctrl+F : foreach\(var field in group\)) Tj T* ET
 .137255 .243137 .301961 rg
 BT /F1 10.5 Tf 12.6 TL ET
 BT 1 0 0 1 42 571.8898 Tm (Chaque champ pr\351vu pour le type de certificat choisi re\347oit un contr\364le de saisie.) Tj T* ET
@@ -153,7 +153,7 @@ BT /F4 10 Tf 12 TL ET
 BT 1 0 0 1 42 524.8898 Tm (D:\\Tech Projects\\Certif_App\\Interfaces\\MainWindow.xaml.cs) Tj T* ET
 .137255 .243137 .301961 rg
 BT /F4 10 Tf 12 TL ET
-BT 1 0 0 1 42 506.8898 Tm (Ligne 243   |   Ctrl+F : async Task SaveForm\() Tj T* ET
+BT 1 0 0 1 42 506.8898 Tm (Ligne 250   |   Ctrl+F : async Task SaveForm\() Tj T* ET
 .137255 .243137 .301961 rg
 BT /F1 10.5 Tf 12.6 TL ET
 BT 1 0 0 1 42 489.8898 Tm (Montre ReadForm, Catalog.Validate puis store.Save pour expliquer le parcours des donn\351es.) Tj T* ET
@@ -177,7 +177,7 @@ BT /F4 10 Tf 12 TL ET
 BT 1 0 0 1 42 360.8898 Tm (D:\\Tech Projects\\Certif_App\\Interfaces\\MainWindow.xaml.cs) Tj T* ET
 .137255 .243137 .301961 rg
 BT /F4 10 Tf 12 TL ET
-BT 1 0 0 1 42 342.8898 Tm (Ligne 269   |   Ctrl+F : RenderAsync\(docx,pdfPath,xps\)) Tj T* ET
+BT 1 0 0 1 42 342.8898 Tm (Ligne 276   |   Ctrl+F : RenderAsync\(docx,pdfPath,xps\)) Tj T* ET
 .137255 .243137 .301961 rg
 BT /F1 10.5 Tf 12.6 TL ET
 BT 1 0 0 1 42 325.8898 Tm (Juste au-dessus, MakeDocx remplit le mod\350le. RenderAsync lance la conversion PDF/XPS.) Tj T* ET

@@ -33,6 +33,16 @@ try
     Check(Catalog.Validate(tooMany).ContainsKey("children"),"limite applicative de sept enfants");
     try { store.ChangePassword("Ab12","abc"); throw new Exception("mot de passe trop court accepté"); } catch(InvalidOperationException){assertions++;}
     store.ChangePassword("Ab12","Cd34");store.ChangePassword("Cd34","Ab12");
+    var recovery = store.EnrollRecoveryCode()!;
+    Check(recovery.Length==32 && store.EnrollRecoveryCode()==null,"remise du code une seule fois");
+    var replacement=store.EnrollRecoveryCode(true)!;
+    try { store.RecoverPassword("admin.demo",recovery,"5678"); throw new Exception("ancien code accepté"); } catch(UnauthorizedAccessException){assertions++;}
+    store.ChangePassword("Ab12","Cd34");
+    store.RecoverPassword("admin.demo",replacement,"5678");
+    try { store.Current(); throw new Exception("session encore valide"); } catch(UnauthorizedAccessException){assertions++;}
+    try { store.RecoverPassword("admin.demo",replacement,"Ab12"); throw new Exception("code réutilisé"); } catch(UnauthorizedAccessException){assertions++;}
+    try { store.Login("admin.demo","Cd34"); throw new Exception("ancien mot de passe accepté"); } catch(UnauthorizedAccessException){assertions++;}
+    store.Login("admin.demo","5678");store.ChangePassword("5678","Ab12");
     var generated=store.Versions(first.Id).First();
     Check(store.Claim(generated.Id),"prise en charge du document");
     store.Finish(generated.Id,true,true,"");
