@@ -1,6 +1,6 @@
 # CERTIF pour Windows
 
-CERTIF 4.2.1 permet aux agents de la mairie de Treichville de gérer six certificats administratifs (résidence, vie majeur, vie mineur, entretien, non-remariage et non-divorce). L’application de bureau utilise C#, WPF, .NET 10 et MariaDB.
+CERTIF 4.2.2 permet aux agents de la mairie de Treichville de gérer six certificats administratifs (résidence, vie majeur, vie mineur, entretien, non-remariage et non-divorce). L’application de bureau utilise C#, WPF, .NET 10 et MariaDB.
 
 **[Mini-guide des captures de code pour le mémoire (PDF)](GUIDE_CAPTURES.pdf)** · [Compilation, tests et installation](COMPILATION.md) · [Conception MERISE](MERISE.md)
 
@@ -22,4 +22,4 @@ Ouvrir [CERTIF.slnx](CERTIF.slnx) dans Visual Studio avec le SDK .NET 10 et la c
 
 ## Mot de passe oublié
 
-À la première connexion avec cette version, chaque agent reçoit un code de secours personnel à conserver. Depuis la connexion, choisir **Mot de passe oublié ?**, saisir son identifiant, son code et le nouveau mot de passe. Le code est à usage unique. La prochaine connexion fournit un nouveau code. Le bouton **Renouveler mon code de secours** est accessible dans la session. Un administrateur peut aussi réinitialiser le mot de passe d’un secrétaire depuis **Équipe**.
+À la première connexion avec cette version, chaque agent reçoit un code de secours personnel à conserver. Depuis la connexion, choisir **Mot de passe oublié ?**, saisir son identifiant et continuer. Après vérification du code de secours, choisir le nouveau mot de passe (4 caractères minimum). Si le code est perdu, le bouton **Je n’ai plus mon code** indique la démarche pour un secrétaire. Le code est à usage unique. Après chaque changement ou récupération, CERTIF affiche immédiatement le nouveau code. Utilisez **Enregistrer une copie personnelle** pour garder le fichier texte dans un emplacement privé. À la vérification, **Ouvrir ma copie du code** permet de le relire. Un compte créé ou réinitialisé par l’administrateur reçoit son code à sa première connexion. Le bouton **Renouveler mon code de secours** est accessible dans la session. Un administrateur peut aussi réinitialiser le mot de passe d’un secrétaire depuis **Équipe**.

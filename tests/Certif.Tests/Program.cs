@@ -32,13 +32,17 @@ try
     var tooMany = new CertificateData { Kind="entretien", Children=Enumerable.Repeat(new Child("N","P","01/01/2020","A"),8).ToList() };
     Check(Catalog.Validate(tooMany).ContainsKey("children"),"limite applicative de sept enfants");
     try { store.ChangePassword("Ab12","abc"); throw new Exception("mot de passe trop court accepté"); } catch(InvalidOperationException){assertions++;}
-    store.ChangePassword("Ab12","Cd34");store.ChangePassword("Cd34","Ab12");
-    var recovery = store.EnrollRecoveryCode()!;
+    store.ChangePassword("Ab12","Cd34");var recovery = store.ChangePassword("Cd34","Ab12");
     Check(recovery.Length==32 && store.EnrollRecoveryCode()==null,"remise du code une seule fois");
     var replacement=store.EnrollRecoveryCode(true)!;
     try { store.RecoverPassword("admin.demo",recovery,"5678"); throw new Exception("ancien code accepté"); } catch(UnauthorizedAccessException){assertions++;}
-    store.ChangePassword("Ab12","Cd34");
-    store.RecoverPassword("admin.demo",replacement,"5678");
+    replacement=store.ChangePassword("Ab12","Cd34");
+    try { store.VerifyRecoveryCode("admin.demo",recovery); throw new Exception("vérification avec ancien code"); } catch(UnauthorizedAccessException){assertions++;}
+    store.VerifyRecoveryCode("admin.demo",replacement);
+    try { store.RecoverPassword("admin.demo",replacement,"123"); throw new Exception("réinitialisation à trois caractères"); } catch(InvalidOperationException){assertions++;}
+    var renewed=store.RecoverPassword("admin.demo",replacement,"5678");
+    store.VerifyRecoveryCode("admin.demo",renewed);
+    Check(renewed!=replacement,"nouveau code après récupération");
     try { store.Current(); throw new Exception("session encore valide"); } catch(UnauthorizedAccessException){assertions++;}
     try { store.RecoverPassword("admin.demo",replacement,"Ab12"); throw new Exception("code réutilisé"); } catch(UnauthorizedAccessException){assertions++;}
     try { store.Login("admin.demo","Cd34"); throw new Exception("ancien mot de passe accepté"); } catch(UnauthorizedAccessException){assertions++;}

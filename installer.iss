@@ -2,7 +2,7 @@
 ; Les données personnelles restent hors du répertoire programme et sont préservées à la désinstallation.
 
 #define MyAppName "CERTIF"
-#define MyAppVersion "4.2.1"
+#define MyAppVersion "4.2.2"
 #define MyAppPublisher "Commune de Treichville"
 #define MyAppExeName "Certif.exe"
 
@@ -19,7 +19,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 OutputDir=installer_output\csharp
-OutputBaseFilename=CERTIF-4.2.1-Setup-x64
+OutputBaseFilename=CERTIF-4.2.2-Setup-x64
 SetupIconFile=assets\logo1.ico
 LicenseFile=LICENSE.txt
 Compression=lzma2/ultra64

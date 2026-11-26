@@ -1,4 +1,6 @@
 using Certif.Core;
+using Microsoft.Win32;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -60,13 +62,24 @@ public partial class MainWindow
     void OfferRecoveryCode(bool replace = false)
     {
         var code = store.EnrollRecoveryCode(replace);
-        if (code == null) return;
+        if (code != null) ShowIssuedCode(code);
+    }
+
+    void ShowIssuedCode(string code)
+    {
         var panel = new StackPanel { Width = 390 };
         panel.Children.Add(Txt("Votre code de secours", 20, null, true));
         panel.Children.Add(Txt("Conservez ce code dans un endroit privé. Il permet de choisir un nouveau mot de passe depuis l’écran de connexion.", 14));
         var field = new TextBox { Text=code, IsReadOnly=true, Margin=new Thickness(0,15,0,15) };
         panel.Children.Add(field);
         var dialog = SessionDialog("Code de secours", panel);
+        panel.Children.Add(Btn("Enregistrer une copie personnelle…", (_,_) =>
+        {
+            var save = new SaveFileDialog { FileName="Code de secours CERTIF.txt", Filter="Fichier texte (*.txt)|*.txt" };
+            if (save.ShowDialog(dialog) != true) return;
+            try { File.WriteAllText(save.FileName, code); }
+            catch (Exception ex) { MessageBox.Show(dialog, ex.Message, "Enregistrement"); }
+        }));
         panel.Children.Add(Btn("J’ai noté mon code", (_,_) => dialog.DialogResult=true, true));
         dialog.ShowDialog();
     }
@@ -81,9 +94,16 @@ public partial class MainWindow
     void ShowRecovery(string initialLogin)
     {
         var panel = new StackPanel { Width = 380 };
-        panel.Children.Add(Txt("Réinitialiser le mot de passe", 20, null, true));
-        panel.Children.Add(Txt("Utilisez le code de secours remis lors de votre connexion.", 13));
+        var dialog = SessionDialog("Mot de passe oublié", panel);
+        panel.Children.Add(Txt("Quel est votre identifiant ?", 20, null, true));
         var login = AddInput(panel, "Identifiant", initialLogin);
+        var notice = Txt("", 12, "#B42318");
+        panel.Children.Add(notice);
+        panel.Children.Add(Btn("Continuer", (_,_) =>
+        {
+            if (string.IsNullOrWhiteSpace(login.Text)) { notice.Text="Saisissez votre identifiant."; return; }
+            IdentityStep(login.Text.Trim());
+        }, true));
         PasswordBox Secret(string label)
         {
             panel.Children.Add(Txt(label, 12, null, true));
@@ -91,25 +111,72 @@ public partial class MainWindow
             panel.Children.Add(box);
             return box;
         }
-        var code = Secret("Code de secours");
-        var next = Secret("Nouveau mot de passe (4 caractères minimum)");
-        var confirmation = Secret("Confirmer le mot de passe");
-        var error = Txt("", 12, "#B42318");
-        panel.Children.Add(error);
-        var dialog = SessionDialog("Mot de passe oublié", panel);
-        panel.Children.Add(Btn("Réinitialiser", (_,_) =>
+        string? issuedCode = null;
+        void IdentityStep(string account)
         {
-            if (next.Password != confirmation.Password) { error.Text="Les mots de passe ne correspondent pas."; return; }
-            try
+            panel.Children.Clear();
+            panel.Children.Add(Txt("Vérifier votre identité", 20, null, true));
+            panel.Children.Add(Txt("Compte : " + account, 14));
+            var code = Secret("Votre code de secours");
+            var error = Txt("", 12, "#B42318");
+            panel.Children.Add(error);
+            panel.Children.Add(Btn("Vérifier", (_,_) =>
             {
-                store.RecoverPassword(login.Text, code.Password, next.Password);
-                dialog.DialogResult = true;
-            }
-            catch (Exception ex) { error.Text=ex.Message; }
-        }, true));
+                try
+                {
+                    store.VerifyRecoveryCode(account, code.Password);
+                    PasswordStep(account, code.Password);
+                }
+                catch (Exception ex) { error.Text=ex.Message; }
+            }, true));
+            panel.Children.Add(Btn("Ouvrir ma copie du code…", (_,_) =>
+            {
+                var open = new OpenFileDialog { Filter="Fichier texte (*.txt)|*.txt" };
+                if (open.ShowDialog(dialog) != true) return;
+                try
+                {
+                    if (new FileInfo(open.FileName).Length > 256) throw new InvalidDataException("Sélectionnez le fichier texte remis par CERTIF.");
+                    code.Password = File.ReadAllText(open.FileName).Trim();
+                }
+                catch (Exception ex) { error.Text=ex.Message; }
+            }));
+            panel.Children.Add(Btn("Je n’ai plus mon code", (_,_) => LostCode(account)));
+            code.Focus();
+        }
+
+        void PasswordStep(string account, string proof)
+        {
+            panel.Children.Clear();
+            panel.Children.Add(Txt("Choisir un nouveau mot de passe", 20, null, true));
+            var next = Secret($"Nouveau mot de passe ({Passwords.MinimumLength} caractères minimum)");
+            var confirmation = Secret("Confirmer le mot de passe");
+            var error = Txt("", 12, "#B42318");
+            panel.Children.Add(error);
+            panel.Children.Add(Btn("Enregistrer", (_,_) =>
+            {
+                if (next.Password != confirmation.Password) { error.Text="Les mots de passe ne correspondent pas."; return; }
+                try
+                {
+                    issuedCode = store.RecoverPassword(account, proof, next.Password);
+                    dialog.DialogResult = true;
+                }
+                catch (Exception ex) { error.Text=ex.Message; }
+            }, true));
+            next.Focus();
+        }
+        void LostCode(string account)
+        {
+            panel.Children.Clear();
+            panel.Children.Add(Txt("Récupérer l’accès au compte " + account, 18, null, true));
+            panel.Children.Add(Txt("Retrouvez le fichier texte enregistré lors de la remise du code. Revenez ensuite choisir « Ouvrir ma copie du code ». Si vous avez encore une session ouverte, utilisez « Renouveler mon code de secours ».", 14));
+            panel.Children.Add(Txt("Pour un compte secrétaire, présentez-vous à l’administrateur avec votre identifiant afin qu’il vérifie votre identité et rétablisse votre accès.", 14));
+            panel.Children.Add(Btn("Retour", (_,_) => IdentityStep(account)));
+        }
+
         if (dialog.ShowDialog() == true)
         {
             ShowLogin(false);
+            if (issuedCode != null) ShowIssuedCode(issuedCode);
             Status.Text = "Mot de passe réinitialisé. Connectez-vous avec le nouveau mot de passe.";
         }
     }
