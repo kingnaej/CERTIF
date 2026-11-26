@@ -1,6 +1,6 @@
 # CERTIF pour Windows
 
-Version C# destinée à une démonstration hors ligne sur un seul poste, avec le serveur MariaDB local fourni par XAMPP. Le projet Python/MariaDB d’origine reste séparé : aucune donnée de production n’est importée.
+Version C# destinée à une démonstration hors ligne sur un seul poste, avec le serveur MariaDB local fourni par XAMPP.
 
 ## Choix techniques
 
@@ -52,6 +52,5 @@ Le fichier est produit sous `..\installer_output\csharp\`. L’installateur auto
 ## Limites assumées de la démonstration
 
 - La base MySQL est locale à un utilisateur Windows et n’est pas synchronisée. XAMPP doit être démarré avant CERTIF.
-- Aucun import depuis MariaDB ou l’application Python n’est inclus.
 - La fidélité PDF est déléguée à Microsoft Word. Sans Word, le DOCX reste disponible mais l’export PDF est signalé comme indisponible.
 - Les essais de compilation et de conversion ne remplacent pas la recette métier de l’administration avant toute mise en production.
