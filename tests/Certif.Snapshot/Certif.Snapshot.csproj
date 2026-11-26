@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><UseWPF>true</UseWPF><AssemblyName>Certif.Snapshot</AssemblyName></PropertyGroup>
-  <ItemGroup><ProjectReference Include="../../src/Certif.Desktop/Certif.Desktop.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../../Interfaces/Certif.Desktop.csproj" /></ItemGroup>
 </Project>

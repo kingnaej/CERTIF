@@ -1,27 +1,109 @@
-# Où trouver le code de CERTIF pour le mémoire
+CERTIF    /    GUIDE LOCAL DU MÉMOIRE
 
-Ouvre [CERTIF.slnx](dotnet/CERTIF.slnx) dans Visual Studio. Dans **Affichage → Explorateur de solutions**, développe **Certif.Desktop** pour les écrans et **Certif.Core** pour les règles de gestion, les documents et la base. Une *méthode* est un bloc de code qui réalise une action. Utilise **Ctrl+F** pour retrouver son nom dans le fichier ouvert. Sur GitHub, les liens ci-dessous ouvrent directement les extraits.
+Où se trouve mon code ?
 
-## Quatre captures pour expliquer la délivrance d’un certificat
+1. Ouvre le dossier du projet
 
-| Légende proposée | Extrait à capturer | Ce que tu peux expliquer au jury |
-|---|---|---|
-| 1. Structure de la fenêtre principale | [MainWindow.xaml, lignes 2 à 10](dotnet/src/Certif.Desktop/MainWindow.xaml#L2-L10) | Le XAML décrit les éléments visuels. `Nav` accueille le menu latéral et `PageHost` affiche la page sélectionnée. |
-| 2. Construction du formulaire de saisie | [MainWindow.xaml.cs, méthode Editor](dotnet/src/Certif.Desktop/MainWindow.xaml.cs#L172) | La plupart des écrans sont construits en C#. Dans `Editor`, repère la boucle qui crée les champs. Le [catalogue des six types](dotnet/src/Certif.Core/Models.cs#L14-L21) explique pourquoi ils changent selon le certificat. |
-| 3. Contrôle et enregistrement du dossier | [MainWindow.xaml.cs, méthode SaveForm](dotnet/src/Certif.Desktop/MainWindow.xaml.cs#L246-L254) | `ReadForm` lit la saisie, `Catalog.Validate` contrôle les valeurs et `store.Save` enregistre le dossier. **F12** sur `Save` ouvre [le traitement en base](dotnet/src/Certif.Core/Store.cs#L68). |
-| 4. Génération du document à remettre | [MainWindow.xaml.cs, méthode Generate](dotnet/src/Certif.Desktop/MainWindow.xaml.cs#L268-L273) | `Documents.MakeDocx` remplit le modèle Word, puis `WordWorker.RenderAsync` lance la conversion PDF/XPS. Le remplissage du modèle se trouve dans [Documents.cs](dotnet/src/Certif.Core/Documents.cs#L10). |
+Appuie sur Windows + E. Clique dans la barre d’adresse, colle ce chemin et appuie sur Entrée.
 
-Cadre le nom de la méthode et les quelques lignes que tu expliques. Active le retour à la ligne si une instruction dépasse la largeur de l’écran. Avec **Windows + Maj + S**, sélectionne l’extrait. Pour le formulaire, tu peux placer à côté une capture de l’écran de saisie avec un exemple fictif.
+D:\Tech Projects\Certif_App
 
-## Retrouver les autres fonctionnalités
+2. Choisis ce que tu veux voir
 
-| Fonction | Code de l’interface | Code du traitement |
-|---|---|---|
-| Couleurs et boutons | [App.xaml](dotnet/src/Certif.Desktop/App.xaml#L2), styles `Primary` et `Secondary` | [Btn](dotnet/src/Certif.Desktop/MainWindow.xaml.cs#L50) associe le bouton à son action. |
-| Connexion et premier administrateur | [ShowLogin](dotnet/src/Certif.Desktop/MainWindow.xaml.cs#L89) | [Setup et Login](dotnet/src/Certif.Core/Store.cs#L32) |
-| Dossiers et recherche | [ListPage](dotnet/src/Certif.Desktop/MainWindow.xaml.cs#L133) | [Search](dotnet/src/Certif.Core/Store.cs#L62) filtre les résultats en base. |
-| Brouillons et versions | [PersistDraft](dotnet/src/Certif.Desktop/MainWindow.xaml.cs#L244) et [ShowVersions](dotnet/src/Certif.Desktop/MainWindow.xaml.cs#L167) | [Draft](dotnet/src/Certif.Core/Store.cs#L105) et [Versions](dotnet/src/Certif.Core/Store.cs#L85) |
-| Statistiques | [LoadDashboard](dotnet/src/Certif.Desktop/MainWindow.xaml.cs#L293) affiche les indicateurs. | [Stats](dotnet/src/Certif.Core/Store.cs#L104) les calcule. |
-| Comptes et droits | [Team](dotnet/src/Certif.Desktop/MainWindow.xaml.cs#L322) | [CreateSecretary et SetActive](dotnet/src/Certif.Core/Store.cs#L48) |
-| Journal d’audit | [AuditPage](dotnet/src/Certif.Desktop/MainWindow.xaml.cs#L347) | [Audits](dotnet/src/Certif.Core/Store.cs#L103) |
-| Sauvegarde et restauration | [MakeBackup et RestoreBackup](dotnet/src/Certif.Desktop/MainWindow.xaml.cs#L372) | [Backup](dotnet/src/Certif.Core/Store.cs#L107) et [Restore](dotnet/src/Certif.Core/Store.cs#L130) |
+D:\Tech Projects\Certif_App\Interfaces
+
+Ce dossier contient les écrans Windows.
+
+MainWindow.xaml place le menu et la zone où chaque page s’affiche.
+
+D:\Tech Projects\Certif_App\Fonctionnalites
+
+Ce dossier contient les traitements de l’application.
+
+Store.cs lit et écrit les dossiers dans certif_demo. Documents.cs remplit les modèles Word.
+
+MainWindow.xaml.cs construit les formulaires et relie les boutons aux actions.
+
+Models.cs décrit les six certificats, leurs champs et les règles de validation.
+
+3. Ouvre le code dans Visual Studio
+
+D:\Tech Projects\Certif_App\CERTIF.slnx
+
+Double-clique sur ce fichier pour ouvrir le projet entier. Dans Affichage, choisis
+
+Explorateur de solutions. Certif.Desktop correspond au dossier Interfaces sur ton disque ;
+
+Certif.Core correspond au dossier Fonctionnalites.
+
+Pour ta première capture
+
+Ouvre Interfaces, puis MainWindow.xaml.cs. Cherche void Editor( avec Ctrl+F.
+
+Descends jusqu’à foreach(var field in group) : cette boucle crée les champs du formulaire.
+
+Active le retour à la ligne si nécessaire, puis utilise Windows + Maj + S pour cadrer le code.
+
+Légende possible : « Construction des champs du formulaire de certificat ».
+
+CERTIF    /    GUIDE LOCAL DU MÉMOIRE
+
+Quels extraits capturer ?
+
+01   La fenêtre et son menu
+
+D:\Tech Projects\Certif_App\Interfaces\MainWindow.xaml
+
+Ligne 5   |   Ctrl+F : x:Name="Nav"
+
+Dans le même fichier, PageHost accueille le contenu de la page sélectionnée.
+
+02   Le formulaire et ses champs
+
+D:\Tech Projects\Certif_App\Interfaces\MainWindow.xaml.cs
+
+Ligne 187   |   Ctrl+F : foreach(var field in group)
+
+Chaque champ prévu pour le type de certificat choisi reçoit un contrôle de saisie.
+
+03   Le clic sur Enregistrer
+
+D:\Tech Projects\Certif_App\Interfaces\MainWindow.xaml.cs
+
+Ligne 243   |   Ctrl+F : async Task SaveForm(
+
+Montre ReadForm, Catalog.Validate puis store.Save pour expliquer le parcours des données.
+
+04   L’enregistrement dans MariaDB
+
+D:\Tech Projects\Certif_App\Fonctionnalites\Store.cs
+
+Ligne 76   |   Ctrl+F : INSERT INTO certificates(
+
+La requête utilise les colonnes de certif_demo, dont certif_kind, certif_name et data_certif.
+
+05   La production du document
+
+D:\Tech Projects\Certif_App\Interfaces\MainWindow.xaml.cs
+
+Ligne 269   |   Ctrl+F : RenderAsync(docx,pdfPath,xps)
+
+Juste au-dessus, MakeDocx remplit le modèle. RenderAsync lance la conversion PDF/XPS.
+
+Pour retrouver les autres fonctions avec Ctrl+F
+
+Dans Interfaces\MainWindow.xaml.cs
+
+Connexion : ShowLogin   /   Recherche : ListPage   /   Statistiques : LoadDashboard
+
+Comptes : void Team(   /   Journal : AuditPage   /   Paramètres : void Settings(
+
+Dans Fonctionnalites\Store.cs
+
+Brouillons : void Draft(   /   Historique : Versions(   /   Sauvegarde : string Backup(
+
+Restauration : void Restore(   /   Recherche en base : Search(string
+
+Structure physique des huit tables
+
+D:\Tech Projects\Certif_App\Fonctionnalites\certif_demo.sql

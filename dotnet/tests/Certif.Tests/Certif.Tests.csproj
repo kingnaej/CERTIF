@@ -1,3 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType></PropertyGroup><ItemGroup><ProjectReference Include="../../src/Certif.Core/Certif.Core.csproj" /><Content Include="../../../templates/*.docx" Link="templates/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" /></ItemGroup><ItemGroup>
-  <PackageReference Include="MySqlConnector" Version="2.4.0" />
-</ItemGroup></Project>

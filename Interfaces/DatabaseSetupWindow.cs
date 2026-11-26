@@ -13,7 +13,7 @@ sealed class DatabaseSetupWindow : Window
     public DatabaseSetupWindow()
     {
         Title="Connexion à MySQL · CERTIF";Width=520;SizeToContent=SizeToContent.Height;WindowStartupLocation=WindowStartupLocation.CenterScreen;ResizeMode=ResizeMode.NoResize;Background=Brushes.White;
-        var panel=new StackPanel{Margin=new Thickness(30)};panel.Children.Add(new TextBlock{Text="Connecter CERTIF à MySQL",FontSize=24,FontWeight=FontWeights.SemiBold,Foreground=Brushes.DarkSlateGray});panel.Children.Add(new TextBlock{Text="Saisissez les accès de votre serveur MySQL/MariaDB XAMPP. La base sera créée automatiquement et le mot de passe sera protégé dans votre profil Windows.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,20),Foreground=Brushes.DimGray});
+        var panel=new StackPanel{Margin=new Thickness(30)};panel.Children.Add(new TextBlock{Text="Connecter CERTIF à MySQL",FontSize=24,FontWeight=FontWeights.SemiBold,Foreground=Brushes.DarkSlateGray});panel.Children.Add(new TextBlock{Text="Saisissez les accès de votre serveur MySQL/MariaDB XAMPP. La base doit déjà exister et le mot de passe sera protégé dans votre profil Windows.",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,20),Foreground=Brushes.DimGray});
         Add(panel,"Serveur",host);Add(panel,"Port",port);Add(panel,"Nom de la base",database);Add(panel,"Utilisateur MySQL",user);Add(panel,"Mot de passe MySQL",password);
         var btn=new Button{Content="Tester et connecter",Height=44,Margin=new Thickness(0,20,0,0),Background=Brushes.Teal,Foreground=Brushes.White,FontWeight=FontWeights.SemiBold};btn.Click+=Connect;panel.Children.Add(btn);panel.Children.Add(status);Content=panel;
     }

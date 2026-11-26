@@ -2,7 +2,7 @@
 ; Les données personnelles restent hors du répertoire programme et sont préservées à la désinstallation.
 
 #define MyAppName "CERTIF"
-#define MyAppVersion "4.1.0"
+#define MyAppVersion "4.2.0"
 #define MyAppPublisher "Commune de Treichville"
 #define MyAppExeName "Certif.exe"
 
@@ -18,10 +18,10 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
-OutputDir=..\installer_output\csharp
-OutputBaseFilename=CERTIF-4.1.0-Setup-x64
-SetupIconFile=..\assets\logo1.ico
-LicenseFile=..\LICENSE.txt
+OutputDir=installer_output\csharp
+OutputBaseFilename=CERTIF-4.2.0-Setup-x64
+SetupIconFile=assets\logo1.ico
+LicenseFile=LICENSE.txt
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
@@ -37,9 +37,9 @@ Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 Name: "desktopicon"; Description: "Créer un raccourci sur le Bureau"; GroupDescription: "Raccourcis :"; Flags: unchecked
 
 [Files]
-Source: "publish-self-contained\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
-Source: "README.md"; DestDir: "{app}"; DestName: "README-CERTIF.md"; Flags: ignoreversion
+Source: "installer_output\publish-self-contained\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "COMPILATION.md"; DestDir: "{app}"; DestName: "README-CERTIF.md"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\CERTIF"; Filename: "{app}\{#MyAppExeName}"

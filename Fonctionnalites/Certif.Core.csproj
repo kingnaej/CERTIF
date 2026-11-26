@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><EmbeddedResource Include="certif_demo.sql" /><PackageReference Include="MySqlConnector" Version="2.4.0" /><PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" /></ItemGroup></Project>

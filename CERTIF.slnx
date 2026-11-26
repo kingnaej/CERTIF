@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/Application/">
+    <Project Path="Fonctionnalites/Certif.Core.csproj" />
+    <Project Path="Interfaces/Certif.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Certif.Tests/Certif.Tests.csproj" />
+  </Folder>
+</Solution>

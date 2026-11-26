@@ -1,5 +1,7 @@
 # Conception MERISE — CERTIF C# / MySQL
 
+Le schéma physique exact de la base utilisée se trouve dans [Fonctionnalites/certif_demo.sql](Fonctionnalites/certif_demo.sql). Le chemin de l’aperçu XPS est déduit du nom du DOCX par l’application.
+
 Ce document accompagne le mémoire de Licence consacré à CERTIF. Il suit la progression de « Memoire Reference.pdf » : étude de l’existant, critique et solution proposée, modèles futurs des données et des traitements, puis réalisation et déploiement. Les documents fournis sur la base existante servent à analyser l’existant et à améliorer la conception. Ils ne dictent pas les fonctionnalités de la nouvelle application : le périmètre futur est celui de CERTIF C# et des besoins de soutenance.
 
 La version cible pour la démonstration utilise **MariaDB, le serveur compatible MySQL livré avec XAMPP**. La base locale reste consultable dans phpMyAdmin. L’application fonctionne sans Internet ; XAMPP doit toutefois être démarré sur le PC de démonstration.
@@ -86,7 +88,7 @@ Entités conceptuelles et identifiants :
 - **SESSION** (#jeton, expiration)
 - **DOSSIER_CERTIFICAT** (#id_dossier, type, nom, numéro, version, état, dates, données_certificat)
 - **ENFANT** (#id_enfant, rang, nom, prénoms, naissance, lieu)
-- **VERSION_DOCUMENT** (#id_document, numéro_version, chemins_docx/pdf/xps, état, erreur, date, instantané_certificat)
+- **VERSION_DOCUMENT** (#id_document, numéro_version, chemins_docx/pdf, état, erreur, date, instantané_certificat)
 - **BROUILLON** (données)
 - **EVENEMENT_AUDIT** (#id_evenement, date, acteur, action, id_dossier, détails)
 
@@ -117,7 +119,7 @@ DOSSIER_CERTIFICAT(id PK, type, nom, numéro UQ, version, état, créé_le, modi
 ENFANT(id PK, id_dossier FK→DOSSIER_CERTIFICAT, rang, nom, prénoms,
        naissance, lieu, UQ(id_dossier, rang))
 VERSION_DOCUMENT(id PK, id_dossier FK→DOSSIER_CERTIFICAT, numéro_version,
-                  docx, pdf, xps, état, erreur, créé_le, instantané_certificat,
+                  docx, pdf, état, erreur, créé_le, instantané_certificat,
                   UQ(id_dossier, numéro_version))
 EVENEMENT_AUDIT(id PK, date, acteur, action, id_dossier nullable, détails)
 BROUILLON(id_utilisateur FK→UTILISATEUR, type, données,
@@ -126,7 +128,7 @@ BROUILLON(id_utilisateur FK→UTILISATEUR, type, données,
 
 ## MPD — modèle physique MySQL/MariaDB
 
-Le MPD est déployé par `Store.cs` au premier lancement. Les tables utilisent InnoDB, `utf8mb4`, des identifiants `BIGINT AUTO_INCREMENT`, des index uniques sur login, numéro de certificat, rang d’enfant et version documentaire, ainsi que des clés étrangères sur les liens de propriété. Les champs variables propres aux six formulaires et les instantanés documentaires restent du JSON en `LONGTEXT`; les enfants répétés des certificats entretien et vie mineur sont normalisés dans `certificate_children`, rattachés par clé étrangère avec un rang unique au sein du dossier. Cela améliore l’intégrité et l’interrogation de cette collection sans modifier l’écran de saisie ni les documents générés.
+Au démarrage, CERTIF se connecte aux tables existantes de `certif_demo`. Les tables utilisent InnoDB, `utf8mb4`, des identifiants `BIGINT AUTO_INCREMENT`, des index uniques sur login, numéro de certificat, rang d’enfant et version documentaire, ainsi que des clés étrangères sur les liens de propriété. Les champs variables propres aux six formulaires et les instantanés documentaires restent du JSON en `LONGTEXT`; les enfants répétés des certificats entretien et vie mineur sont normalisés dans `certificate_children`, rattachés par clé étrangère avec un rang unique au sein du dossier. Cela améliore l’intégrité et l’interrogation de cette collection sans modifier l’écran de saisie ni les documents générés.
 
 La numérotation est atomique : une ligne de séquence est incrémentée avec `INSERT ... ON DUPLICATE KEY UPDATE` dans la même transaction que l’insertion du certificat. Les transactions regroupent donc l’enregistrement métier, la collection d’enfants, la version documentaire et son événement d’audit. Les déclencheurs `audit_no_update` et `audit_no_delete` interdisent les altérations accidentelles du journal.
 
@@ -134,7 +136,7 @@ La numérotation est atomique : une ligne de séquence est incrémentée avec `I
 
 | Événement déclencheur | Opération conceptuelle | Synchronisation / contrôles | Résultat |
 |---|---|---|---|
-| Demande de première ouverture | Établir la connexion à la base et initialiser le schéma | Serveur MySQL disponible ; accès autorisé | Base et tables prêtes, puis création du premier administrateur |
+| Demande de première ouverture | Se connecter à la base existante | Serveur MySQL disponible ; accès autorisé | Base et tables prêtes, puis création du premier administrateur |
 | Identifiants transmis | Authentifier l’utilisateur | Compte actif, mot de passe valide, verrouillage absent | Session valable huit heures ou refus journalisé |
 | Formulaire de certificat soumis | Créer un dossier et sa version documentaire | Contrôle des champs et du type | Dossier numéroté, données persistées, génération en attente |
 | Formulaire modifié | Contrôler et enregistrer la nouvelle version | Rôle autorisé, dossier non archivé, version attendue identique | Nouvelle version et instantané, ou conflit signalé |

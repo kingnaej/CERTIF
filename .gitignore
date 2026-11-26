@@ -3,10 +3,8 @@
 *.suo
 bin/
 obj/
-dotnet/publish/
-dotnet/publish-self-contained/
-dotnet/doc-qa-final/
-dotnet/snapshot-data/
+publish/
+publish-self-contained/
 /installer_output/
 .env
 *.log

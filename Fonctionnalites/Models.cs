@@ -38,7 +38,8 @@ public record Audit(long Id,string At,string Actor,string Action,long? Certifica
 public record Dashboard(int Total,int PdfMissing,int ActiveUsers,int Archived,int[] Monthly,Dictionary<string,int> Types);
 public static class Passwords
 {
+    public const int MinimumLength = 4;
     public static string Hash(string password){var salt=RandomNumberGenerator.GetBytes(16);return string.Join('$',"pbkdf2_sha256","600000",Convert.ToHexString(salt),Convert.ToHexString(Rfc2898DeriveBytes.Pbkdf2(password,salt,600000,HashAlgorithmName.SHA256,32)));}
     public static bool Verify(string password,string stored){try{var p=stored.Split('$');if(p.Length!=4||p[0]!="pbkdf2_sha256"||!int.TryParse(p[1],out int rounds)||rounds<1||rounds>2000000)return false;return CryptographicOperations.FixedTimeEquals(Convert.FromHexString(p[3]),Rfc2898DeriveBytes.Pbkdf2(password,Convert.FromHexString(p[2]),rounds,HashAlgorithmName.SHA256,32));}catch{return false;}}
-    public static void Validate(string login,string name,string password){if(!Regex.IsMatch(login,@"^[a-zA-Z0-9_.-]{3,50}$"))throw new InvalidOperationException("Identifiant : 3 à 50 lettres, chiffres, points ou tirets.");if(string.IsNullOrWhiteSpace(name)||name.Length>180)throw new InvalidOperationException("Indiquez un nom complet de 180 caractères maximum.");if(password.Length<12)throw new InvalidOperationException("Utilisez un mot de passe d’au moins 12 caractères.");}
+    public static void Validate(string login,string name,string password){if(!Regex.IsMatch(login,@"^[a-zA-Z0-9_.-]{3,50}$"))throw new InvalidOperationException("Identifiant : 3 à 50 lettres, chiffres, points ou tirets.");if(string.IsNullOrWhiteSpace(name)||name.Length>180)throw new InvalidOperationException("Indiquez un nom complet de 180 caractères maximum.");if(password.Length<Passwords.MinimumLength)throw new InvalidOperationException("Utilisez un mot de passe d’au moins 4 caractères.");}
 }

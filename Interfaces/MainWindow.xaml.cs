@@ -53,15 +53,15 @@ public partial class MainWindow:Window
     StackPanel Col(double spacing=10)=>new(){Orientation=Orientation.Vertical,Margin=new Thickness(0,0,0,spacing)};
     void SetPage(string title,string subtitle,string key)
     {
-        page=key;SectionTitle.Text=title;SectionSubtitle.Text=subtitle;Status.Text="Prêt · MySQL/XAMPP";dirty=false;
+        page=key;BuildNavigation();SectionTitle.Text=title;SectionSubtitle.Text=subtitle;Status.Text="Prêt · MySQL/XAMPP";dirty=false;
     }
     void BuildNavigation()
     {
         Nav.Children.Clear();
+        LogoutButton.Visibility=user==null?Visibility.Collapsed:Visibility.Visible;
+        if(user==null)return;
         AddNav("Accueil","⌂",()=>Home());
         AddNav("Dossiers","▤",()=>ListPage());
-        var certHeader=Txt("CERTIFICATS",10,"#8EA6B7",true);certHeader.Margin=new Thickness(13,18,0,7);Nav.Children.Add(certHeader);
-        foreach(var k in Catalog.Kinds)AddNav(k.Label,"•",()=>Editor(k.Key,null));
         if(user?.Admin==true)
         {
             var head=Txt("ADMINISTRATION",10,"#8EA6B7",true);head.Margin=new Thickness(13,18,0,7);Nav.Children.Add(head);
@@ -74,7 +74,7 @@ public partial class MainWindow:Window
     }
     void AddNav(string label,string icon,Action go)
     {
-        var active=page==label||label=="Dossiers"&&page=="Dossiers";
+        var active=page==label||label=="Accueil"&&Catalog.Kinds.Any(k=>k.Label==page);
         var b=new Button{HorizontalContentAlignment=HorizontalAlignment.Left,Background=active?B("#22475D"):Brushes.Transparent,Foreground=active?Brushes.White:B("#D4E0E8"),BorderThickness=new Thickness(0),Padding=new Thickness(14,10,8,10),Margin=new Thickness(0,2,0,2),FontSize=13,FontWeight=active?FontWeights.SemiBold:FontWeights.Normal,Cursor=Cursors.Hand,Content=new StackPanel{Orientation=Orientation.Horizontal,Children={Txt(icon,17,active?"#67D4CD":"#91AABA",true),new TextBlock{Text=label,Foreground=active?Brushes.White:B("#D4E0E8"),FontSize=13,Margin=new Thickness(13,2,0,0)}}}};
         b.Style=(Style)FindResource("NavButton");
         b.Click+=(_,_)=>Navigate(go);Nav.Children.Add(b);
@@ -88,17 +88,17 @@ public partial class MainWindow:Window
     }
     void ShowLogin(bool setup)
     {
-        user=null;BuildNavigation();SectionTitle.Text=setup?"Bienvenue dans CERTIF":"Connexion";SectionSubtitle.Text=setup?"Créez le compte administrateur de cet espace.":"Connectez-vous à votre espace de travail.";
+        user=null;UserName.Text="";UserRole.Text="";BuildNavigation();SectionTitle.Text=setup?"Bienvenue dans CERTIF":"Connexion";SectionSubtitle.Text=setup?"Créez le compte administrateur de cet espace.":"Connectez-vous à votre espace de travail.";
         var root=new Grid{HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,MaxWidth=900};
         root.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1.04,GridUnitType.Star)});root.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});
         var brand=new Border{Background=B("#102B42"),CornerRadius=new CornerRadius(18,0,0,18),Padding=new Thickness(38),Child=new StackPanel{VerticalAlignment=VerticalAlignment.Center}};
         var bp=(StackPanel)brand.Child;bp.Children.Add(Txt("CERTIF",35,"White",true));bp.Children.Add(Txt("MAIRIE DE TREICHVILLE",11,"#77D3CD",true));var slogan=Txt("Les bons documents.\nLe bon suivi.",28,"White",true);slogan.Margin=new Thickness(0,35,0,14);bp.Children.Add(slogan);bp.Children.Add(Txt("Préparez vos certificats, retrouvez vos dossiers et gardez une trace de chaque opération.",14,"#CFDCE5"));
         root.Children.Add(brand);
         var form=new StackPanel{VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(38,30,38,30)};Grid.SetColumn(form,1);root.Children.Add(form);
-        form.Children.Add(Txt(setup?"Créer l’administrateur":"Heureux de vous retrouver",25,null,true));var intro=Txt(setup?"Ce compte sera le premier administrateur.":"Connectez-vous à votre espace de travail.",13,"#6B7F90");intro.Margin=new Thickness(0,8,0,20);form.Children.Add(intro);
+        form.Children.Add(Txt(setup?"Créer l’administrateur":"Heureux de vous retrouver",25,null,true));
         TextBox? name=null;if(setup){name=AddInput(form,"Nom complet");}
-        var login=AddInput(form,"Identifiant");var pass=AddInput(form,"Mot de passe");pass.Visibility=Visibility.Collapsed;
-        form.Children.Add(Txt(setup?"Mot de passe (12 caractères minimum)":"Mot de passe",12,"#526A7B",true));
+        var login=AddInput(form,"Identifiant");
+        form.Children.Add(Txt(setup?"Mot de passe (4 caractères minimum)":"Mot de passe",12,"#526A7B",true));
         var password=new PasswordBox{Padding=new Thickness(12),Height=44,FontSize=14,BorderBrush=B("#DCE4EA"),BorderThickness=new Thickness(1),Margin=new Thickness(0,5,0,12)};form.Children.Add(password);
         PasswordBox? confirm=null;if(setup){form.Children.Add(Txt("Confirmer le mot de passe",12,"#526A7B",true));confirm=new PasswordBox{Padding=new Thickness(12),Height=44,FontSize=14,BorderBrush=B("#DCE4EA"),BorderThickness=new Thickness(1),Margin=new Thickness(0,5,0,12)};form.Children.Add(confirm);}
         var error=Txt("",12,"#B42318");error.Margin=new Thickness(0,0,0,12);form.Children.Add(error);
@@ -116,9 +116,6 @@ public partial class MainWindow:Window
     {
         EnsureUser();SetPage("Bonjour "+user!.Name.Split(' ')[0],"Votre espace de travail · " + DateTime.Now.ToString("dddd d MMMM yyyy",new System.Globalization.CultureInfo("fr-FR")),"Accueil");
         var root=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto};var stack=new StackPanel();root.Content=stack;
-        var hero=new Grid{Margin=new Thickness(0,0,0,20),MinHeight=178};hero.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1.3,GridUnitType.Star)});hero.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(.7,GridUnitType.Star)});
-        var h=new Border{Background=B("#102B42"),CornerRadius=new CornerRadius(17),Padding=new Thickness(28)};var hp=new StackPanel{VerticalAlignment=VerticalAlignment.Center};hp.Children.Add(Txt("Un service, un dossier,\nun suivi clair.",27,"White",true));var bl=Txt("Créez vos attestations et retrouvez chaque document sans perdre le fil.",14,"#C0D0DA");bl.Margin=new Thickness(0,12,0,17);hp.Children.Add(bl);hp.Children.Add(Btn("+   Nouveau certificat",(_,_)=>Editor("residence",null),true));h.Child=hp;Grid.SetColumnSpan(h,2);hero.Children.Add(h);
-        var bubble=new Border{Width=185,Height=185,CornerRadius=new CornerRadius(100),Background=B("#1A455B"),Opacity=.8,HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,38,0),Child=Txt("CT",35,"#76D7D0",true)};((TextBlock)bubble.Child).HorizontalAlignment=HorizontalAlignment.Center;((TextBlock)bubble.Child).VerticalAlignment=VerticalAlignment.Center;hero.Children.Add(bubble);stack.Children.Add(hero);
         stack.Children.Add(Txt("Créer une attestation",19,null,true));var sub=Txt("Choisissez une démarche pour commencer.",12,"#6B7F90");sub.Margin=new Thickness(0,4,0,13);stack.Children.Add(sub);
         var grid=new UniformGrid{Columns=3,Margin=new Thickness(0,0,0,20)};foreach(var k in Catalog.Kinds)
         {
@@ -278,7 +275,7 @@ public partial class MainWindow:Window
         else if(!word)MessageBox.Show("La génération a échoué.\n\n"+error,"Génération",MessageBoxButton.OK,MessageBoxImage.Error);
     }
     void Busy(bool value,string message){busy=value;Status.Text=message;Mouse.OverrideCursor=value?Cursors.Wait: null;}
-    void Logout_Click(object sender,RoutedEventArgs e){if(busy)return;try{store.Logout();}catch{}user=null;BuildNavigation();ShowLogin(false);}
+    void Logout_Click(object sender,RoutedEventArgs e){if(busy)return;try{store.Logout();}catch{}user=null;ShowLogin(false);}
     void Window_PreviewKeyDown(object sender,KeyEventArgs e)
     {
         if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.S&&dirty){PersistDraft();Status.Text="Brouillon enregistré.";e.Handled=true;}
@@ -338,11 +335,11 @@ public partial class MainWindow:Window
     }
     (string Login,string Name,string Password)? UserDialog(string title,string action,bool change)
     {
-        var panel=new StackPanel{Width=390};panel.Children.Add(Txt(title,19,null,true));panel.Children.Add(Txt("L’identifiant est personnel et ne peut pas être partagé.",12,"#6B7F90"));var name=AddInput(panel,"Nom complet");var login=AddInput(panel,"Identifiant");var password=new PasswordBox{Height=43,Padding=new Thickness(11),Margin=new Thickness(0,0,0,11),ToolTip="12 caractères minimum"};panel.Children.Add(password);var error=Txt("",12,"#B42318");panel.Children.Add(error);var ok=Btn(action,(_,_)=>{},true);panel.Children.Add(ok);var w=new Window{Owner=this,Title=title,Content=Card(panel),SizeToContent=SizeToContent.WidthAndHeight,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize};(string,string,string)? result=null;ok.Click+=(_,_)=>{if(password.Password.Length<12){error.Text="Utilisez 12 caractères minimum.";return;}if(name.Text.Length==0||login.Text.Length==0){error.Text="Saisissez le nom et l’identifiant.";return;}result=(login.Text,name.Text,password.Password);w.DialogResult=true;w.Close();};w.ShowDialog();return result;
+        var panel=new StackPanel{Width=390};panel.Children.Add(Txt(title,19,null,true));panel.Children.Add(Txt("L’identifiant est personnel et ne peut pas être partagé.",12,"#6B7F90"));var name=AddInput(panel,"Nom complet");var login=AddInput(panel,"Identifiant");var password=new PasswordBox{Height=43,Padding=new Thickness(11),Margin=new Thickness(0,0,0,11),ToolTip="4 caractères minimum"};panel.Children.Add(password);var error=Txt("",12,"#B42318");panel.Children.Add(error);var ok=Btn(action,(_,_)=>{},true);panel.Children.Add(ok);var w=new Window{Owner=this,Title=title,Content=Card(panel),SizeToContent=SizeToContent.WidthAndHeight,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize};(string,string,string)? result=null;ok.Click+=(_,_)=>{if(password.Password.Length<Passwords.MinimumLength){error.Text="Utilisez 4 caractères minimum.";return;}if(name.Text.Length==0||login.Text.Length==0){error.Text="Saisissez le nom et l’identifiant.";return;}result=(login.Text,name.Text,password.Password);w.DialogResult=true;w.Close();};w.ShowDialog();return result;
     }
     string? PasswordDialog(string title,bool reset)
     {
-        var p=new StackPanel{Width=350};p.Children.Add(Txt(title,18,null,true));var pass=new PasswordBox{Height=44,Padding=new Thickness(11),Margin=new Thickness(0,14,0,9),ToolTip="12 caractères minimum"};p.Children.Add(pass);var error=Txt("",12,"#B42318");p.Children.Add(error);var ok=Btn("Confirmer",(_,_)=>{},true);p.Children.Add(ok);var w=new Window{Owner=this,Title=title,Content=Card(p),SizeToContent=SizeToContent.WidthAndHeight,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize};string? result=null;ok.Click+=(_,_)=>{if(pass.Password.Length<12){error.Text="12 caractères minimum.";return;}result=pass.Password;w.DialogResult=true;w.Close();};w.ShowDialog();return result;
+        var p=new StackPanel{Width=350};p.Children.Add(Txt(title,18,null,true));var pass=new PasswordBox{Height=44,Padding=new Thickness(11),Margin=new Thickness(0,14,0,9),ToolTip="4 caractères minimum"};p.Children.Add(pass);var error=Txt("",12,"#B42318");p.Children.Add(error);var ok=Btn("Confirmer",(_,_)=>{},true);p.Children.Add(ok);var w=new Window{Owner=this,Title=title,Content=Card(p),SizeToContent=SizeToContent.WidthAndHeight,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize};string? result=null;ok.Click+=(_,_)=>{if(pass.Password.Length<Passwords.MinimumLength){error.Text="4 caractères minimum.";return;}result=pass.Password;w.DialogResult=true;w.Close();};w.ShowDialog();return result;
     }
     void AuditPage()
     {
@@ -367,7 +364,7 @@ public partial class MainWindow:Window
     }
     void ChangeMyPassword()
     {
-        var panel=new StackPanel{Width=370};panel.Children.Add(Txt("Changer le mot de passe",18,null,true));var current=new PasswordBox{Height=42,Padding=new Thickness(10),Margin=new Thickness(0,12,0,9)};var next=new PasswordBox{Height=42,Padding=new Thickness(10),Margin=new Thickness(0,0,0,9),ToolTip="12 caractères minimum"};var confirm=new PasswordBox{Height=42,Padding=new Thickness(10),Margin=new Thickness(0,0,0,10)};panel.Children.Add(current);panel.Children.Add(next);panel.Children.Add(confirm);var err=Txt("",12,"#B42318");panel.Children.Add(err);var ok=Btn("Enregistrer",(_,_)=>{},true);panel.Children.Add(ok);var w=new Window{Owner=this,Title="Sécurité",Content=Card(panel),SizeToContent=SizeToContent.WidthAndHeight,WindowStartupLocation=WindowStartupLocation.CenterOwner};ok.Click+=(_,_)=>{try{if(next.Password!=confirm.Password)throw new InvalidOperationException("Les mots de passe ne correspondent pas.");store.ChangePassword(current.Password,next.Password);w.DialogResult=true;w.Close();MessageBox.Show("Le mot de passe a été changé.","Sécurité");}catch(Exception ex){err.Text=ex.Message;}};w.ShowDialog();
+        var panel=new StackPanel{Width=370};panel.Children.Add(Txt("Changer le mot de passe",18,null,true));var current=new PasswordBox{Height=42,Padding=new Thickness(10),Margin=new Thickness(0,12,0,9)};var next=new PasswordBox{Height=42,Padding=new Thickness(10),Margin=new Thickness(0,0,0,9),ToolTip="4 caractères minimum"};var confirm=new PasswordBox{Height=42,Padding=new Thickness(10),Margin=new Thickness(0,0,0,10)};panel.Children.Add(current);panel.Children.Add(next);panel.Children.Add(confirm);var err=Txt("",12,"#B42318");panel.Children.Add(err);var ok=Btn("Enregistrer",(_,_)=>{},true);panel.Children.Add(ok);var w=new Window{Owner=this,Title="Sécurité",Content=Card(panel),SizeToContent=SizeToContent.WidthAndHeight,WindowStartupLocation=WindowStartupLocation.CenterOwner};ok.Click+=(_,_)=>{try{if(next.Password!=confirm.Password)throw new InvalidOperationException("Les mots de passe ne correspondent pas.");store.ChangePassword(current.Password,next.Password);w.DialogResult=true;w.Close();MessageBox.Show("Le mot de passe a été changé.","Sécurité");}catch(Exception ex){err.Text=ex.Message;}};w.ShowDialog();
     }
     void MakeBackup()
     {

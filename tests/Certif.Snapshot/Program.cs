@@ -18,6 +18,9 @@ var uiThread = new Thread(() =>
     try
     {
         App.DataRoot = Path.GetFullPath(args[0]);
+        var connection = Environment.GetEnvironmentVariable("CERTIF_TEST_MYSQL");
+        if (string.IsNullOrWhiteSpace(connection)) throw new InvalidOperationException("Indiquez une base dédiée dans CERTIF_TEST_MYSQL.");
+        Certif.Core.DatabaseSettings.UseConnectionString(connection);
         string output = Path.GetFullPath(args[1]);
         Directory.CreateDirectory(Path.GetDirectoryName(output)!);
         var app = new App();

@@ -19,10 +19,7 @@ public static class DatabaseSettings
         if (string.IsNullOrWhiteSpace(profile.Database) || profile.Database.Any(c => !(char.IsAsciiLetterOrDigit(c) || c == '_')))
             throw new InvalidOperationException("Le nom de base doit contenir uniquement des lettres, chiffres et soulignements.");
         var builder = new MySqlConnectionStringBuilder { Server=profile.Host, Port=profile.Port, UserID=profile.User, Password=profile.Password, Database=profile.Database, CharacterSet="utf8mb4", Pooling=false, ConnectionTimeout=5 };
-        using (var connection = new MySqlConnection(new MySqlConnectionStringBuilder(builder.ConnectionString) { Database = "" }.ConnectionString))
-        {
-            connection.Open(); using var cmd = connection.CreateCommand(); cmd.CommandText=$"CREATE DATABASE IF NOT EXISTS `{profile.Database}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"; cmd.ExecuteNonQuery();
-        }
+        using (var connection = new MySqlConnection(builder.ConnectionString)) connection.Open();
         savePath ??= ConfigPath; Directory.CreateDirectory(Path.GetDirectoryName(savePath)!);
         var protectedPassword = Convert.ToBase64String(ProtectedData.Protect(System.Text.Encoding.UTF8.GetBytes(profile.Password), Entropy, DataProtectionScope.CurrentUser));
         File.WriteAllText(savePath, JsonSerializer.Serialize(new Saved(profile.Host,profile.Port,profile.Database,profile.User,protectedPassword)));
