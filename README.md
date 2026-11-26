@@ -2,7 +2,7 @@
 
 CERTIF 4.1.0 permet aux agents de la mairie de Treichville de gérer six certificats administratifs (résidence, vie majeur, vie mineur, entretien, non-remariage et non-divorce). L’application de bureau utilise C#, WPF, .NET 10 et MariaDB.
 
-**[Mini-guide des captures de code pour le mémoire](GUIDE_CAPTURES.md)** · [Compilation, tests et installation](dotnet/README.md) · [Conception MERISE](dotnet/MERISE.md)
+**[Mini-guide des captures de code pour le mémoire (PDF)](GUIDE_CAPTURES.pdf)** · [Compilation, tests et installation](dotnet/README.md) · [Conception MERISE](dotnet/MERISE.md)
 
 ![Premier démarrage de CERTIF](dotnet/certif-dashboard.png)
 
