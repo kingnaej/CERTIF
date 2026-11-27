@@ -6,6 +6,8 @@ CERTIF 4.3.0 permet aux agents de la mairie de Treichville de gérer six certifi
 
 ![Accueil de CERTIF avec un dossier fictif](assets/certif-dashboard.png)
 
+[Exemples illustrés pour le mémoire (PDF)](CAPTURES_UI_CODE.pdf) · [Version Word modifiable](CAPTURES_UI_CODE.docx)
+
 ## Où est le code ?
 
 - **Interfaces/** contient les fenêtres et les formulaires. Commencer par **MainWindow.xaml.cs**.
