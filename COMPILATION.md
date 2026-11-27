@@ -38,7 +38,7 @@ Publication autonome x64 (les options d’analyse de fichier unique sont désact
 dotnet publish Interfaces/Certif.Desktop.csproj -c Release -r win-x64 --self-contained true `
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
   -p:PublishTrimmed=false -p:EnableTrimAnalyzer=false -p:EnableSingleFileAnalyzer=false `
-  -o installer_output/publish-4.3.0-x64
+  -o installer_output/publish-4.4.0-x64
 ```
 
 Compiler l’installateur depuis ce dossier :

@@ -2,7 +2,7 @@
 ; Les données personnelles restent hors du répertoire programme et sont préservées à la désinstallation.
 
 #define MyAppName "CERTIF"
-#define MyAppVersion "4.3.0"
+#define MyAppVersion "4.4.0"
 #define MyAppPublisher "Commune de Treichville"
 #define MyAppExeName "Certif.exe"
 

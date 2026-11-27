@@ -19,9 +19,9 @@ sealed class DatabaseSetupWindow : Window
     }
     static TextBox Field(string value)=>new(){Text=value,Height=38,Padding=new Thickness(10),FontSize=14};
     static void Add(Panel p,string label,Control control){p.Children.Add(new TextBlock{Text=label,Margin=new Thickness(0,7,0,4),FontWeight=FontWeights.SemiBold});p.Children.Add(control);}
-    void Connect(object sender,RoutedEventArgs e)
+    async void Connect(object sender,RoutedEventArgs e)
     {
-        try{if(!uint.TryParse(port.Text,out var p)||p==0)throw new InvalidOperationException("Le port doit être un nombre valide.");DatabaseSettings.Configure(new(host.Text.Trim(),p,database.Text.Trim(),user.Text.Trim(),password.Password));_ = new Store(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CommuneTreichville","CERTIF-4"));DialogResult=true;}
-        catch(Exception ex){status.Text="Connexion impossible : "+ex.Message+"\nVérifiez que MySQL est démarré dans XAMPP Control Panel.";}
+        try{if(!uint.TryParse(port.Text,out var p)||p==0)throw new InvalidOperationException("Le port doit être un nombre valide.");var profile=new DatabaseProfile(host.Text.Trim(),p,database.Text.Trim(),user.Text.Trim(),password.Password);IsEnabled=false;status.Text="Vérification de la connexion…";await Task.WhenAll(Task.Run(()=>DatabaseSettings.Configure(profile)),Task.Delay(700));_ = new Store(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"CommuneTreichville","CERTIF-4"));DialogResult=true;}
+        catch(Exception ex){IsEnabled=true;status.Text="Connexion impossible : "+ex.Message+"\nVérifiez que MySQL est démarré dans XAMPP Control Panel.";}
     }
 }

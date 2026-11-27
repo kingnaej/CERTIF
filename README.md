@@ -1,12 +1,12 @@
 # CERTIF pour Windows
 
-CERTIF 4.3.0 permet aux agents de la mairie de Treichville de gérer six certificats administratifs (résidence, vie majeur, vie mineur, entretien, non-remariage et non-divorce). L’application de bureau utilise C#, WPF, .NET 10 et MariaDB.
+CERTIF 4.4.0 permet aux agents de la mairie de Treichville de gérer six certificats administratifs (résidence, vie majeur, vie mineur, entretien, non-remariage et non-divorce). L’application de bureau utilise C#, WPF, .NET 10 et MariaDB.
 
-**[Mini-guide des captures de code pour le mémoire (PDF)](GUIDE_CAPTURES.pdf)** · [Compilation, tests et installation](COMPILATION.md) · [Conception MERISE](MERISE.md)
+**[Guide local des 35 fonctionnalités pour le mémoire (PDF)](GUIDE_CAPTURES.pdf)** · [Compilation, tests et installation](COMPILATION.md) · [Conception MERISE](MERISE.md)
 
 ![Accueil de CERTIF avec un dossier fictif](assets/certif-dashboard.png)
 
-[Exemples illustrés pour le mémoire (PDF)](CAPTURES_UI_CODE.pdf) · [Version Word modifiable](CAPTURES_UI_CODE.docx)
+[35 fiches illustrées pour le mémoire (PDF)](CAPTURES_UI_CODE.pdf) · [Version Word modifiable](CAPTURES_UI_CODE.docx)
 
 ## Où est le code ?
 
@@ -14,7 +14,7 @@ CERTIF 4.3.0 permet aux agents de la mairie de Treichville de gérer six certifi
 - **Fonctionnalites/** contient les règles, les requêtes MariaDB et la génération des documents. Commencer par **Store.cs**.
 - **CERTIF.slnx** ouvre toute la solution dans Visual Studio.
 
-[Télécharger l’installateur Windows x64 (4.3.0)](https://github.com/kingnaej/CERTIF/releases/download/v4.3.0/CERTIF-4.3.0-Setup-x64.exe)
+[Télécharger l’installateur Windows x64 (4.4.0)](https://github.com/kingnaej/CERTIF/releases/download/v4.4.0/CERTIF-4.4.0-Setup-x64.exe)
 
 ## Démarrer
 

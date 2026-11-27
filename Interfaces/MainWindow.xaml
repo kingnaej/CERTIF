@@ -8,4 +8,10 @@
 <Border Background="White" BorderBrush="#E5EBEF" BorderThickness="0,0,0,1"><Grid Margin="30,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel VerticalAlignment="Center"><TextBlock x:Name="SectionTitle" Text="Espace de travail" FontSize="18" FontWeight="SemiBold"/><TextBlock x:Name="SectionSubtitle" Text="Gestion des certificats administratifs" Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,3"/></StackPanel></Grid></Border>
 <ContentControl x:Name="PageHost" Grid.Row="1" Margin="30,23"/>
 <Border Grid.Row="2" Background="#F8FAFB"><Grid Margin="30,0"><TextBlock x:Name="Status" Foreground="{StaticResource MutedBrush}" FontSize="11" VerticalAlignment="Center"/></Grid></Border>
-</Grid></Grid></Window>
+</Grid>
+<Border x:Name="WaitLayer" Grid.ColumnSpan="2" Background="#70102B42" Visibility="Collapsed" Panel.ZIndex="5">
+ <Border Width="370" Padding="28" Background="White" CornerRadius="14" VerticalAlignment="Center" HorizontalAlignment="Center">
+  <StackPanel><TextBlock x:Name="WaitTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+  <ProgressBar x:Name="Activity" Foreground="#087781" Height="5" Margin="0,18,0,0" IsIndeterminate="False"/></StackPanel>
+ </Border>
+</Border></Grid></Window>
