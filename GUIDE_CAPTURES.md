@@ -1,109 +1,109 @@
-CERTIF    /    GUIDE LOCAL DU MÉMOIRE
+# CERTIF 4.3.0 | Guide local des captures de code
 
-Où se trouve mon code ?
+## Trouver le code sur ton PC
 
-1. Ouvre le dossier du projet
+Le projet s’ouvre depuis l’Explorateur Windows. Tous les chemins ci-dessous sont locaux.
 
-Appuie sur Windows + E. Clique dans la barre d’adresse, colle ce chemin et appuie sur Entrée.
+### Ouvrir le projet
 
-D:\Tech Projects\Certif_App
+Appuie sur Windows + E, clique dans la barre d’adresse et colle ce chemin.
 
-2. Choisis ce que tu veux voir
+`D:\Tech Projects\Certif_App`
 
-D:\Tech Projects\Certif_App\Interfaces
+Double-clique sur CERTIF.slnx pour ouvrir la solution dans Visual Studio. Dans Affichage, choisis Explorateur de solutions. Les deux dossiers suivants sont visibles dès l’entrée dans le projet.
 
-Ce dossier contient les écrans Windows.
+### Interfaces
 
-MainWindow.xaml place le menu et la zone où chaque page s’affiche.
+`D:\Tech Projects\Certif_App\Interfaces`
 
-D:\Tech Projects\Certif_App\Fonctionnalites
+Dans Visual Studio, ce projet s’appelle Certif.Desktop. MainWindow.xaml décrit la fenêtre. MainWindow.xaml.cs construit les pages et relie les boutons à leurs actions.
 
-Ce dossier contient les traitements de l’application.
+### Fonctionnalites
 
-Store.cs lit et écrit les dossiers dans certif_demo. Documents.cs remplit les modèles Word.
+`D:\Tech Projects\Certif_App\Fonctionnalites`
 
-MainWindow.xaml.cs construit les formulaires et relie les boutons aux actions.
+C’est le projet Certif.Core. Store.cs contient les requêtes MariaDB, Models.cs les règles des certificats et Documents.cs le remplissage des modèles Word.
 
-Models.cs décrit les six certificats, leurs champs et les règles de validation.
+Accueil de CERTIF 4.3.0 avec un dossier fictif. Pour retrouver cet écran dans le code, ouvre Interfaces\MainWindow.xaml.cs et cherche void Home(.
 
-3. Ouvre le code dans Visual Studio
+## Cinq captures pour le mémoire
 
-D:\Tech Projects\Certif_App\CERTIF.slnx
+Les titres proposés peuvent servir de légendes sous tes captures.
 
-Double-clique sur ce fichier pour ouvrir le projet entier. Dans Affichage, choisis
+### 1. Organisation de la fenêtre
 
-Explorateur de solutions. Certif.Desktop correspond au dossier Interfaces sur ton disque ;
+`D:\Tech Projects\Certif_App\Interfaces\MainWindow.xaml`
 
-Certif.Core correspond au dossier Fonctionnalites.
+Ligne 5   |   Ctrl+F   x:Name="Nav"
 
-Pour ta première capture
+La colonne de gauche contient la navigation. Plus bas, PageHost accueille la page active.
 
-Ouvre Interfaces, puis MainWindow.xaml.cs. Cherche void Editor( avec Ctrl+F.
+### 2. Construction du formulaire de certificat
 
-Descends jusqu’à foreach(var field in group) : cette boucle crée les champs du formulaire.
+`D:\Tech Projects\Certif_App\Interfaces\MainWindow.xaml.cs`
 
-Active le retour à la ligne si nécessaire, puis utilise Windows + Maj + S pour cadrer le code.
+Ligne 224   |   Ctrl+F   foreach(var field in group)
 
-Légende possible : « Construction des champs du formulaire de certificat ».
+Dans Editor, cette boucle crée un champ de saisie et son libellé pour chaque propriété du certificat. Montre à côté la même portion du formulaire dans l’application.
 
-CERTIF    /    GUIDE LOCAL DU MÉMOIRE
+### 3. Contrôle des données avant enregistrement
 
-Quels extraits capturer ?
+`D:\Tech Projects\Certif_App\Interfaces\MainWindow.xaml.cs`
 
-01   La fenêtre et son menu
+Ligne 290   |   Ctrl+F   async Task SaveForm(
 
-D:\Tech Projects\Certif_App\Interfaces\MainWindow.xaml
+Cadre ReadForm, Catalog.Validate et l’appel à store.Save. Ensemble, ils montrent le passage des valeurs saisies au dossier enregistré.
 
-Ligne 5   |   Ctrl+F : x:Name="Nav"
+### 4. Insertion du dossier dans certif_demo
 
-Dans le même fichier, PageHost accueille le contenu de la page sélectionnée.
+`D:\Tech Projects\Certif_App\Fonctionnalites\Store.cs`
 
-02   Le formulaire et ses champs
+Ligne 76   |   Ctrl+F   INSERT INTO certificates(
 
-D:\Tech Projects\Certif_App\Interfaces\MainWindow.xaml.cs
+Repère certif_kind, certif_name et certif_number. Les valeurs sont transmises par paramètres. Plus bas, l’insertion dans documents rattache une version du document au dossier.
 
-Ligne 194   |   Ctrl+F : foreach(var field in group)
+### 5. Création des fichiers Word et PDF
 
-Chaque champ prévu pour le type de certificat choisi reçoit un contrôle de saisie.
+`D:\Tech Projects\Certif_App\Interfaces\MainWindow.xaml.cs`
 
-03   Le clic sur Enregistrer
+Ligne 316   |   Ctrl+F   RenderAsync(docx,pdfPath,xps)
 
-D:\Tech Projects\Certif_App\Interfaces\MainWindow.xaml.cs
+Cadre aussi la ligne juste au-dessus. Documents.MakeDocx remplit le modèle Word, puis WordWorker.RenderAsync lance la conversion en PDF et XPS.
 
-Ligne 250   |   Ctrl+F : async Task SaveForm(
+Dans Visual Studio, Ctrl+G va à la ligne indiquée. Active le retour à la ligne pour les longues requêtes, puis utilise Windows + Maj + S pour sélectionner l’extrait.
 
-Montre ReadForm, Catalog.Validate puis store.Save pour expliquer le parcours des données.
+## Préparer la démonstration
 
-04   L’enregistrement dans MariaDB
+Un exemple fictif permet de suivre le même dossier de la saisie jusqu’à la base.
 
-D:\Tech Projects\Certif_App\Fonctionnalites\Store.cs
+### Montrer l’arrivée d’un dossier dans MariaDB
 
-Ligne 76   |   Ctrl+F : INSERT INTO certificates(
+1. Démarre MySQL dans XAMPP. Dans phpMyAdmin, ouvre certif_demo, puis la table certificates. Choisis Parcourir.
 
-La requête utilise les colonnes de certif_demo, dont certif_kind, certif_name et data_certif.
+2. Dans CERTIF, choisis Résidence, saisis un exemple fictif, puis clique sur Créer le certificat. Note le numéro attribué.
 
-05   La production du document
+3. Actualise certificates et retrouve le numéro dans certif_number. Ouvre documents et montre que certificate_id correspond au certif_id du dossier.
 
-D:\Tech Projects\Certif_App\Interfaces\MainWindow.xaml.cs
+### Expliquer « Mot de passe oublié ? »
 
-Ligne 276   |   Ctrl+F : RenderAsync(docx,pdfPath,xps)
+`D:\Tech Projects\Certif_App\Interfaces\MainWindow.Session.cs`
 
-Juste au-dessus, MakeDocx remplit le modèle. RenderAsync lance la conversion PDF/XPS.
+Cherche void ShowRecovery(. L’application demande le login, IdentityStep vérifie le code de secours, puis PasswordStep affiche les champs du nouveau mot de passe.
 
-Pour retrouver les autres fonctions avec Ctrl+F
+`D:\Tech Projects\Certif_App\Fonctionnalites\Store.Recovery.cs`
 
-Dans Interfaces\MainWindow.xaml.cs
+Cherche public string RecoverPassword(. Le traitement vérifie la preuve, change le mot de passe et remet un nouveau code à usage unique. Fais tes captures avec des données fictives et masque tout code utilisable.
 
-Connexion : ShowLogin   /   Recherche : ListPage   /   Statistiques : LoadDashboard
+### Retrouver les autres fonctions
 
-Comptes : void Team(   /   Journal : AuditPage   /   Paramètres : void Settings(
+`D:\Tech Projects\Certif_App\Interfaces\MainWindow.xaml.cs`
 
-Dans Fonctionnalites\Store.cs
+- Recherche de dossiers   /   void ListPage(   (ligne 163)
+- Statistiques   /   void LoadDashboard(   (ligne 337)
+- Comptes et journal   /   void Team(   (ligne 366)   /   AuditPage (ligne 391)
 
-Brouillons : void Draft(   /   Historique : Versions(   /   Sauvegarde : string Backup(
+`D:\Tech Projects\Certif_App\Fonctionnalites\Store.cs`
 
-Restauration : void Restore(   /   Recherche en base : Search(string
-
-Structure physique des huit tables
-
-D:\Tech Projects\Certif_App\Fonctionnalites\certif_demo.sql
+- Brouillons   /   void Draft(   (ligne 105)
+- Historique des versions   /   Versions(long id)   (ligne 85)
+- Sauvegarde et restauration   /   string Backup(   (ligne 107)   /   Restore (ligne 130)

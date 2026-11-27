@@ -32,9 +32,13 @@ public static class Catalog
 public record Child(string Nom,string Prenom,string Naissance,string Lieu);
 public class CertificateData {public string Kind{get;set;}="residence"; public Dictionary<string,string> Values{get;set;}=[];public List<Child> Children{get;set;}=[];public string Name=>Values.GetValueOrDefault("nom","")+" "+Values.GetValueOrDefault("prenom","");}
 public record User(long Id,string Login,string Name,string Role,bool Active){public bool Admin=>Role=="admin";public string RoleLabel=>Admin?"Administrateur":"Secrétaire";public string State=>Active?"Actif":"Désactivé";}
-public record Certificate(long Id,string Kind,string Name,string Number,int Version,string State,string Created,string Updated,string Author,string Json){public string Type=>Catalog.Get(Kind).Label; public string Status=>State=="archived"?"Archivé":State=="ready"?"Word + PDF":State=="pending"?"À générer":"Word seul / à reprendre";public CertificateData Data=>JsonSerializer.Deserialize<CertificateData>(Json)!;}
+public record Certificate(long Id,string Kind,string Name,string Number,int Version,string State,string Created,string Updated,string Author,string Json){public string UpdatedForDisplay=>DisplayDate.Format(Updated);public string Type=>Catalog.Get(Kind).Label; public string Status=>State=="archived"?"Archivé":State=="ready"?"Word + PDF":State=="pending"?"À générer":"Word seul / à reprendre";public CertificateData Data=>JsonSerializer.Deserialize<CertificateData>(Json)!;}
 public record DocumentVersion(long Id,long CertificateId,int Version,string Docx,string? Pdf,string? Xps,string State,string Error,string Created){public string Label=>$"Version {Version} · {Created}";}
-public record Audit(long Id,string At,string Actor,string Action,long? CertificateId,string Details);
+public record Audit(long Id,string At,string Actor,string Action,long? CertificateId,string Details){public string AtForDisplay=>DisplayDate.Format(At);}
+internal static class DisplayDate
+{
+    internal static string Format(string value) => DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture) : value;
+}
 public record Dashboard(int Total,int PdfMissing,int ActiveUsers,int Archived,int[] Monthly,Dictionary<string,int> Types);
 public static class Passwords
 {

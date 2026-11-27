@@ -35,13 +35,23 @@ public partial class MainWindow
             Margin = new Thickness(10, 2, 8, 8), MinHeight = 34
         };
         Nav.Children.Add(Txt("Certificats", 12, "#D4E0E8", true));
-        Nav.Children.Add(picker);
+        var choice = new Grid();
+        choice.Children.Add(picker);
+        if (active == null)
+        {
+            var hint = Txt("Choisir un formulaire", 12, "#526A7B");
+            hint.IsHitTestVisible = false;
+            hint.Margin = new Thickness(19, 0, 32, 6);
+            hint.VerticalAlignment = VerticalAlignment.Center;
+            choice.Children.Add(hint);
+        }
+        Nav.Children.Add(choice);
         bool reverting = false;
         picker.SelectionChanged += (_, _) =>
         {
             if (reverting || picker.SelectedItem is not Kind target) return;
             Navigate(() => Editor(target.Key, null));
-            if (picker.Parent == Nav)
+            if (choice.Parent == Nav)
             {
                 reverting = true;
                 picker.SelectedItem = active;

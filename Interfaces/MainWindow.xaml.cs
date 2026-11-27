@@ -36,17 +36,20 @@ public partial class MainWindow:Window
     List<DocumentVersion> versions=[];
     TextBlock? formError;
     static Brush B(string s)=>(Brush)new BrushConverter().ConvertFromString(s)!;
-    record ChildEditor(TextBox Nom,TextBox Prenom,TextBox Date,TextBox Lieu,Border Card);
+    record ChildEditor(TextBox Nom,TextBox Prenom,TextBox Date,TextBox Lieu,Border Card,TextBlock Heading,Button Remove);
 
     public MainWindow()
     {
         InitializeComponent();
         store=new Store(App.DataRoot);store.RecoverInterrupted();
-        Icon=LoadIcon();
+        var work = SystemParameters.WorkArea;
+        MinWidth = Math.Min(MinWidth, work.Width); MinHeight = Math.Min(MinHeight, work.Height);
+        Width = Math.Min(Width, work.Width); Height = Math.Min(Height, work.Height);
+        Icon=new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Certif;component/Assets/certif.png"));
         if(store.NeedsSetup())ShowLogin(true);else ShowLogin(false);
         Closed+=(_,_)=>{draftTimer?.Stop();try{if(store.Token!=null)store.Logout();}catch{}};
     }
-    ImageSource? LoadIcon(){try{return new System.Windows.Media.Imaging.BitmapImage(new Uri(IOPath.Combine(AppContext.BaseDirectory,"logo.ico")));}catch{return null;}}
+
     Button Btn(string text,RoutedEventHandler action,bool primary=false){var b=new Button{Content=text,Style=(Style)FindResource(primary?"Primary":"Secondary"),Margin=new Thickness(0,0,8,0),MinHeight=39,Padding=new Thickness(14,9,14,9),Command=null};b.Click+=action;return b;}
     TextBlock Txt(string text,double size=13,string? color=null,bool bold=false)=>new(){Text=text,FontSize=size,Foreground=color==null?B("#152B3D"):B(color),FontWeight=bold?FontWeights.SemiBold:FontWeights.Normal,TextWrapping=TextWrapping.Wrap};
     Border Card(UIElement child,double padding=20)=>new(){Background=Brushes.White,CornerRadius=new CornerRadius(14),BorderBrush=B("#E6EBEF"),BorderThickness=new Thickness(1),Padding=new Thickness(padding),Child=child};
@@ -59,23 +62,25 @@ public partial class MainWindow:Window
     {
         Nav.Children.Clear();
         RecoveryButton.Visibility=LogoutButton.Visibility=user==null?Visibility.Collapsed:Visibility.Visible;
+        Sidebar.Visibility = user == null ? Visibility.Collapsed : Visibility.Visible;
+        SideColumn.Width = new GridLength(user == null ? 0 : 220);
         if(user==null)return;
-        AddNav("Accueil","⌂",()=>Home());
-        AddNav("Dossiers","▤",()=>ListPage()); AddCertificateMenu();
+        AddNav("Accueil",()=>Home());
+        AddNav("Dossiers",()=>ListPage()); AddCertificateMenu();
         if(user?.Admin==true)
         {
             var head=Txt("ADMINISTRATION",10,"#8EA6B7",true);head.Margin=new Thickness(13,18,0,7);Nav.Children.Add(head);
-            AddNav("Vue d’ensemble","◫",()=>Dashboard());
-            AddNav("Équipe","♙",()=>Team());
-            AddNav("Journal","≡",()=>AuditPage());
-            AddNav("Paramètres","⚙",()=>Settings());
+            AddNav("Vue d’ensemble",()=>Dashboard());
+            AddNav("Équipe",()=>Team());
+            AddNav("Journal",()=>AuditPage());
+            AddNav("Paramètres",()=>Settings());
         }
         UserName.Text=user?.Name??"";UserRole.Text=user?.RoleLabel??"";
     }
-    void AddNav(string label,string icon,Action go)
+    void AddNav(string label,Action go)
     {
         var active=page==label;
-        var b=new Button{HorizontalContentAlignment=HorizontalAlignment.Left,Background=active?B("#22475D"):Brushes.Transparent,Foreground=active?Brushes.White:B("#D4E0E8"),BorderThickness=new Thickness(0),Padding=new Thickness(14,10,8,10),Margin=new Thickness(0,2,0,2),FontSize=13,FontWeight=active?FontWeights.SemiBold:FontWeights.Normal,Cursor=Cursors.Hand,Content=new StackPanel{Orientation=Orientation.Horizontal,Children={Txt(icon,17,active?"#67D4CD":"#91AABA",true),new TextBlock{Text=label,Foreground=active?Brushes.White:B("#D4E0E8"),FontSize=13,Margin=new Thickness(13,2,0,0)}}}};
+        var b=new Button{HorizontalContentAlignment=HorizontalAlignment.Left,Background=active?B("#22475D"):Brushes.Transparent,Foreground=active?Brushes.White:B("#D4E0E8"),BorderThickness=new Thickness(0),Padding=new Thickness(14,10,8,10),Margin=new Thickness(0,2,0,2),FontSize=13,FontWeight=active?FontWeights.SemiBold:FontWeights.Normal,Cursor=Cursors.Hand,Content=label};
         b.Style=(Style)FindResource("NavButton");
         b.Tag=label; b.Click+=(_,_)=>Navigate(go);Nav.Children.Add(b);
     }
@@ -86,7 +91,7 @@ public partial class MainWindow:Window
         {
             var choice = MessageBox.Show("Enregistrer ce brouillon avant de changer d’écran ?", "Brouillon", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
             if (choice == MessageBoxResult.Cancel) return;
-            if (choice == MessageBoxResult.Yes && inputs.Count > 0) PersistDraft();
+            if (choice == MessageBoxResult.Yes && inputs.Count > 0 && !PersistDraft()) return;
         }
         try { store.Current(); go(); }
         catch (UnauthorizedAccessException) { ShowLogin(false); Status.Text="Session expirée. Reconnectez-vous."; }
@@ -95,28 +100,49 @@ public partial class MainWindow:Window
     void ShowLogin(bool setup)
     {
         ClearSessionView();user=null;UserName.Text="";UserRole.Text="";BuildNavigation();SectionTitle.Text=setup?"Bienvenue dans CERTIF":"Connexion";SectionSubtitle.Text=setup?"Créez le compte administrateur de cet espace.":"Connectez-vous à votre espace de travail.";
-        var root=new Grid{HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,MaxWidth=900};
+        var root=new Grid{MaxWidth=800};
         root.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1.04,GridUnitType.Star)});root.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});
         var brand=new Border{Background=B("#102B42"),CornerRadius=new CornerRadius(18,0,0,18),Padding=new Thickness(38),Child=new StackPanel{VerticalAlignment=VerticalAlignment.Center}};
-        var bp=(StackPanel)brand.Child;bp.Children.Add(Txt("CERTIF",35,"White",true));bp.Children.Add(Txt("MAIRIE DE TREICHVILLE",11,"#77D3CD",true));var slogan=Txt("Les bons documents.\nLe bon suivi.",28,"White",true);slogan.Margin=new Thickness(0,35,0,14);bp.Children.Add(slogan);bp.Children.Add(Txt("Préparez vos certificats, retrouvez vos dossiers et gardez une trace de chaque opération.",14,"#CFDCE5"));
+        var bp=(StackPanel)brand.Child;
+        bp.Children.Add(new Image { Width=72, Height=72, HorizontalAlignment=HorizontalAlignment.Left,
+            Source=new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Certif;component/Assets/certif.png")) });
+        bp.Children.Add(Txt("CERTIF",36,"White",true));
+        bp.Children.Add(Txt("Mairie de Treichville",16,"#C0E3E1"));
+        var purpose=Txt("Gestion des certificats administratifs",20,"White");purpose.Margin=new Thickness(0,36,0,0);bp.Children.Add(purpose);
         root.Children.Add(brand);
         var form=new StackPanel{VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(38,30,38,30)};Grid.SetColumn(form,1);root.Children.Add(form);
-        form.Children.Add(Txt(setup?"Créer l’administrateur":"Heureux de vous retrouver",25,null,true));
+        form.Children.Add(Txt(setup?"Créer l’administrateur":"Accéder à mon compte",25,null,true));
         TextBox? name=null;if(setup){name=AddInput(form,"Nom complet");}
         var login=AddInput(form,"Identifiant");
         form.Children.Add(Txt(setup?"Mot de passe (4 caractères minimum)":"Mot de passe",12,"#526A7B",true));
         var password=new PasswordBox{Padding=new Thickness(12),Height=44,FontSize=14,BorderBrush=B("#DCE4EA"),BorderThickness=new Thickness(1),Margin=new Thickness(0,5,0,12)};form.Children.Add(password);
         PasswordBox? confirm=null;if(setup){form.Children.Add(Txt("Confirmer le mot de passe",12,"#526A7B",true));confirm=new PasswordBox{Padding=new Thickness(12),Height=44,FontSize=14,BorderBrush=B("#DCE4EA"),BorderThickness=new Thickness(1),Margin=new Thickness(0,5,0,12)};form.Children.Add(confirm);}
         var error=Txt("",12,"#B42318");error.Margin=new Thickness(0,0,0,12);form.Children.Add(error);
-        var submit=new Button{Content=setup?"Créer mon espace":"Se connecter",Style=(Style)FindResource("Primary"),Height=46};
+        var submit=new Button{Content=setup?"Créer le compte":"Se connecter",IsDefault=true,Style=(Style)FindResource("Primary"),Height=46};
         form.Children.Add(submit);submit.Click+=(_,_)=>{submit.IsEnabled=false;try{if(setup){if(password.Password!=confirm!.Password)throw new InvalidOperationException("Les mots de passe ne correspondent pas.");store.Setup(login.Text,name!.Text,password.Password);}user=store.Login(login.Text,password.Password);Home();OfferRecoveryCode();}catch(Exception ex){error.Text=ex.Message;submit.IsEnabled=true;}};
         if(!setup)form.Children.Add(Btn("Mot de passe oublié ?",(_,_)=>ShowRecovery(login.Text)));
-        PageHost.Content=Card(root,0);Status.Text="Vos données restent sur cet ordinateur.";Dispatcher.BeginInvoke(()=>login.Focus());
+        var loginCard=Card(root,0);loginCard.MaxWidth=800;loginCard.VerticalAlignment=VerticalAlignment.Center;
+        PageHost.Content=new ScrollViewer{Content=loginCard,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalContentAlignment=VerticalAlignment.Center};Status.Text="Vos données restent sur cet ordinateur.";Dispatcher.BeginInvoke(()=>(name??login).Focus());
     }
     TextBox AddInput(Panel parent,string hint,string value="")
     {
         parent.Children.Add(new TextBlock{Text=hint,FontSize=12,FontWeight=FontWeights.SemiBold,Foreground=B("#526A7B"),Margin=new Thickness(0,0,0,5)});
         var x=new TextBox{Text=value,Height=44,Margin=new Thickness(0,0,0,12),Tag=hint};x.ToolTip=hint;parent.Children.Add(x);return x;
+    }
+    Grid SearchField(TextBox input, string prompt)
+    {
+        var host = new Grid();
+        host.Children.Add(input);
+        var hint = Txt(prompt, 12, "#526A7B");
+        hint.IsHitTestVisible = false;
+        hint.Margin = new Thickness(12,0,12,0);
+        hint.VerticalAlignment = VerticalAlignment.Center;
+        void Update() => hint.Visibility = input.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        Update();
+        input.TextChanged += (_,_) => Update();
+        System.Windows.Automation.AutomationProperties.SetName(input, prompt);
+        host.Children.Add(hint);
+        return host;
     }
     void EnsureUser(){if(user==null)throw new UnauthorizedAccessException("Connectez-vous pour continuer.");store.Current();}
     void Home()
@@ -126,28 +152,32 @@ public partial class MainWindow:Window
         stack.Children.Add(Txt("Créer une attestation",19,null,true));var sub=Txt("Choisissez une démarche pour commencer.",12,"#6B7F90");sub.Margin=new Thickness(0,4,0,13);stack.Children.Add(sub);
         var grid=new UniformGrid{Columns=3,Margin=new Thickness(0,0,0,20)};foreach(var k in Catalog.Kinds)
         {
-            var panel=new StackPanel();var badge=new Border{Width=37,Height=37,CornerRadius=new CornerRadius(10),Background=B("#E9F6F5"),Child=Txt(k.Label=="Résidence"?"⌂":k.Children?"♙":"✳",18,"#087E8B",true)};((TextBlock)badge.Child).HorizontalAlignment=HorizontalAlignment.Center;((TextBlock)badge.Child).VerticalAlignment=VerticalAlignment.Center;panel.Children.Add(badge);var name=Txt(k.Label,15,null,true);name.Margin=new Thickness(0,12,0,5);panel.Children.Add(name);panel.Children.Add(Txt(k.Description,11,"#6B7F90"));
+            var panel=new StackPanel();var name=Txt(k.Label,15,null,true);name.Margin=new Thickness(0,0,0,6);panel.Children.Add(name);panel.Children.Add(Txt(k.Description,11,"#6B7F90"));
             var card=Card(panel,17);card.Margin=new Thickness(0,0,12,12);var button=new Button{Content=card,Background=Brushes.Transparent,BorderThickness=new Thickness(0),Padding=new Thickness(0),HorizontalContentAlignment=HorizontalAlignment.Stretch,VerticalContentAlignment=VerticalAlignment.Stretch,Cursor=Cursors.Hand};button.Click+=(_,_)=>Navigate(()=>Editor(k.Key,null));grid.Children.Add(button);
         }stack.Children.Add(grid);
         var recent=Section("Activité récente");var list=store.Search(page:0).Items.Take(5).ToArray();if(list.Length==0)recent.Children.Add(Empty("Vos derniers dossiers apparaîtront ici.","Les dossiers créés aujourd’hui seront visibles sur cet écran."));else foreach(var c in list){var row=new DockPanel{Margin=new Thickness(0,4,0,4)};var text=new StackPanel();text.Children.Add(Txt(c.Name.Trim(),13,null,true));text.Children.Add(Txt(c.Type+"  ·  "+c.Number,11,"#6B7F90"));var status=Txt(c.Status,11,c.State=="ready"?"#178561":"#A06517",true);DockPanel.SetDock(status,Dock.Right);row.Children.Add(status);row.Children.Add(text);recent.Children.Add(row);recent.Children.Add(new Border{Height=1,Background=B("#ECF0F3"),Margin=new Thickness(0,8,0,0)});}stack.Children.Add(Card(recent));
         PageHost.Content=root;
     }
     StackPanel Section(string title){var p=new StackPanel();p.Children.Add(Txt(title,17,null,true));return p;}
-    UIElement Empty(string title,string sub){var p=new StackPanel{HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(25)};p.Children.Add(Txt("◇",26,"#93A8B6",true));var t=Txt(title,14,null,true);t.HorizontalAlignment=HorizontalAlignment.Center;t.Margin=new Thickness(0,5,0,0);p.Children.Add(t);var s=Txt(sub,12,"#6B7F90");s.HorizontalAlignment=HorizontalAlignment.Center;p.Children.Add(s);return p;}
+    UIElement Empty(string title,string sub){var p=new StackPanel{HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(25)};var t=Txt(title,14,null,true);t.HorizontalAlignment=HorizontalAlignment.Center;t.Margin=new Thickness(0,5,0,0);p.Children.Add(t);var s=Txt(sub,12,"#6B7F90");s.HorizontalAlignment=HorizontalAlignment.Center;p.Children.Add(s);return p;}
     void ListPage(int pageNumber=0)
     {
         EnsureUser();SetPage("Dossiers","Retrouvez, ouvrez ou modifiez les certificats de l’équipe.","Dossiers");listPage=Math.Max(0,pageNumber);
         var root=new Grid();root.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});root.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});root.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});root.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
-        var bar=new DockPanel{LastChildFill=false,Margin=new Thickness(0,0,0,12)};var search=new TextBox{Text=query,Width=300,Height=42,VerticalContentAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,8,0)};search.ToolTip="Nom, numéro officiel ou numéro de dossier";search.KeyDown+=(_,e)=>{if(e.Key==Key.Enter){query=search.Text;ListPage();}};DockPanel.SetDock(search,Dock.Left);bar.Children.Add(search);
+        var bar=new WrapPanel{Margin=new Thickness(0,0,0,12)};var search=new TextBox{Text=query,Width=230,Height=42,VerticalContentAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,8,0)};search.ToolTip="Nom, numéro officiel ou numéro de dossier";DockPanel.SetDock(search,Dock.Left);bar.Children.Add(SearchField(search,"Nom ou numéro du dossier"));
         var type=new ComboBox{Width=190,Height=42,Margin=new Thickness(0,0,8,0),ItemsSource=new[]{"Tous les certificats"}.Concat(Catalog.Kinds.Select(x=>x.Label)).ToArray(),SelectedIndex=filterKind==""?0:Math.Max(0,Array.IndexOf(Catalog.Kinds.Select(x=>x.Key).ToArray(),filterKind)+1)};DockPanel.SetDock(type,Dock.Left);bar.Children.Add(type);
-        bar.Children.Add(Btn("Rechercher",(_,_)=>{query=search.Text;filterKind=type.SelectedIndex<=0?"":Catalog.Kinds[type.SelectedIndex-1].Key;ListPage();},true));
+        void Search(){query=search.Text;filterKind=type.SelectedIndex<=0?"":Catalog.Kinds[type.SelectedIndex-1].Key;ListPage();}
+        search.KeyDown+=(_,e)=>{if(e.Key==Key.Enter){e.Handled=true;Search();}};
+        bar.Children.Add(Btn("Rechercher",(_,_)=>Search(),true));
         var archivedToggle=new CheckBox{Content="Dossiers archivés",IsChecked=showArchived,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(12,0,0,0),Foreground=B("#526A7B")};archivedToggle.Checked+=(_,_)=>{showArchived=true;ListPage();};archivedToggle.Unchecked+=(_,_)=>{showArchived=false;ListPage();};bar.Children.Add(archivedToggle);
         var fresh=Btn("+  Nouveau certificat",(_,_)=>Editor("residence",null),true);DockPanel.SetDock(fresh,Dock.Right);bar.Children.Add(fresh);Grid.SetRow(bar,0);root.Children.Add(bar);
-        var action=new WrapPanel{Margin=new Thickness(0,0,0,11)};action.Children.Add(Btn("Modifier",(_,_)=>{if(selectedId!=null)Editor(null,selectedId.Value);},true));action.Children.Add(Btn("Ouvrir / aperçu",(_,_)=>OpenSelected()));action.Children.Add(Btn("Exporter",(_,_)=>ExportSelected()));action.Children.Add(Btn("Historique",(_,_)=>ShowVersions()));action.Children.Add(Btn("Reprendre la génération",async(_,_)=>{if(selectedDocumentId!=null)await Generate(selectedDocumentId.Value);ListPage(listPage);}));
+        var action=new WrapPanel{IsEnabled=false,Margin=new Thickness(0,0,0,11)};action.Children.Add(Btn("Modifier",(_,_)=>{if(selectedId!=null)Editor(null,selectedId.Value);},true));action.Children.Add(Btn("Ouvrir / aperçu",(_,_)=>OpenSelected()));action.Children.Add(Btn("Exporter",(_,_)=>ExportSelected()));action.Children.Add(Btn("Historique",(_,_)=>ShowVersions()));action.Children.Add(Btn("Reprendre la génération",async(_,_)=>{if(selectedDocumentId!=null)await Generate(selectedDocumentId.Value);ListPage(listPage);}));
         if(user!.Admin)action.Children.Add(Btn("Archiver / réactiver",(_,_)=>ArchiveSelected()));Grid.SetRow(action,1);root.Children.Add(action);
         var rows=store.Search(query,filterKind,listPage,showArchived);currentRows=rows.Items;selectedId=null;selectedDocumentId=null;
-        var dg=new DataGrid{ItemsSource=currentRows,SelectionMode=DataGridSelectionMode.Single,AutoGenerateColumns=false,CanUserSortColumns=true};dg.Columns.Add(new DataGridTextColumn{Header="DOSSIER",Binding=new System.Windows.Data.Binding("Name"),Width=new DataGridLength(1.2,DataGridLengthUnitType.Star)});dg.Columns.Add(new DataGridTextColumn{Header="CERTIFICAT",Binding=new System.Windows.Data.Binding("Type"),Width=170});dg.Columns.Add(new DataGridTextColumn{Header="NUMÉRO",Binding=new System.Windows.Data.Binding("Number"),Width=150});dg.Columns.Add(new DataGridTextColumn{Header="MODIFIÉ LE",Binding=new System.Windows.Data.Binding("Updated"){StringFormat="dd/MM/yyyy HH:mm"},Width=170});dg.Columns.Add(new DataGridTextColumn{Header="DOCUMENTS",Binding=new System.Windows.Data.Binding("Status"),Width=180});dg.SelectionChanged+=(_,_)=>{selectedId=(dg.SelectedItem as Certificate)?.Id;selectedDocumentId=selectedId.HasValue?store.Versions(selectedId.Value).FirstOrDefault()?.Id:null;};dg.MouseDoubleClick+=(_,_)=>{if(selectedId!=null)OpenSelected();};Grid.SetRow(dg,2);root.Children.Add(Card(dg,0));
-        var foot=new DockPanel{Margin=new Thickness(0,9,0,0)};foot.Children.Add(Txt($"{rows.Total} dossier{(rows.Total==1?"":"s")} · page {listPage+1} sur {Math.Max(1,(rows.Total+24)/25)}",11,"#6B7F90"));var next=new StackPanel{Orientation=Orientation.Horizontal};next.Children.Add(Btn("‹ Précédent",(_,_)=>ListPage(Math.Max(0,listPage-1))));next.Children.Add(Btn("Suivant ›",(_,_)=>{if((listPage+1)*25<rows.Total)ListPage(listPage+1);}));DockPanel.SetDock(next,Dock.Right);foot.Children.Add(next);Grid.SetRow(foot,3);root.Children.Add(foot);PageHost.Content=root;
+        var dg=new DataGrid{ItemsSource=currentRows,SelectionMode=DataGridSelectionMode.Single,AutoGenerateColumns=false,CanUserSortColumns=true};dg.Columns.Add(new DataGridTextColumn{Header="DOSSIER",Binding=new System.Windows.Data.Binding("Name"),MinWidth=165,Width=new DataGridLength(1.2,DataGridLengthUnitType.Star)});dg.Columns.Add(new DataGridTextColumn{Header="CERTIFICAT",Binding=new System.Windows.Data.Binding("Type"),Width=170});dg.Columns.Add(new DataGridTextColumn{Header="NUMÉRO",Binding=new System.Windows.Data.Binding("Number"),Width=150});dg.Columns.Add(new DataGridTextColumn{Header="MODIFIÉ LE",Binding=new System.Windows.Data.Binding("UpdatedForDisplay"),Width=170});dg.Columns.Add(new DataGridTextColumn{Header="DOCUMENTS",Binding=new System.Windows.Data.Binding("Status"),Width=180});dg.SelectionChanged+=(_,_)=>{selectedId=(dg.SelectedItem as Certificate)?.Id;action.IsEnabled=selectedId.HasValue;selectedDocumentId=selectedId.HasValue?store.Versions(selectedId.Value).FirstOrDefault()?.Id:null;};dg.MouseDoubleClick+=(_,_)=>{if(selectedId!=null)OpenSelected();};var results=Card(currentRows.Count==0?Empty("Aucun dossier trouvé",query.Length>0||filterKind.Length>0?"Modifiez les critères de recherche.":showArchived?"Les dossiers archivés apparaîtront ici.":"Choisissez Nouveau certificat pour créer le premier dossier."):dg,0);Grid.SetRow(results,2);root.Children.Add(results);
+        var foot=new DockPanel{Margin=new Thickness(0,9,0,0)};foot.Children.Add(Txt($"{rows.Total} dossier{(rows.Total==1?"":"s")} · page {listPage+1} sur {Math.Max(1,(rows.Total+24)/25)}",11,"#6B7F90"));var next=new StackPanel{Orientation=Orientation.Horizontal};var previous=Btn("Précédent",(_,_)=>ListPage(listPage-1));previous.IsEnabled=listPage>0;next.Children.Add(previous);
+        var forward=Btn("Suivant",(_,_)=>ListPage(listPage+1));forward.IsEnabled=(listPage+1)*25<rows.Total;next.Children.Add(forward);
+        foot.LastChildFill=false;DockPanel.SetDock(next,Dock.Right);foot.Children.Add(next);Grid.SetRow(foot,3);root.Children.Add(foot);PageHost.Content=root;
     }
     void OpenSelected(){try{if(selectedDocumentId==null)throw new InvalidOperationException("Sélectionnez une fiche.");var d=store.Versions(selectedId!.Value).First();if(d.Pdf==null||!File.Exists(store.Resolve(d.Pdf)))throw new FileNotFoundException("Le PDF est indisponible. Vous pouvez ouvrir le document Word ou relancer la génération.");store.RecordAccess(d.Id,"pdf","Aperçu");Preview(d);}catch(Exception ex){MessageBox.Show(ex.Message,"Documents",MessageBoxButton.OK,MessageBoxImage.Information);}}
     void Preview(DocumentVersion d)
@@ -185,7 +215,7 @@ public partial class MainWindow:Window
         }
         dirty=false;inputs=[];children=[];draftTimer?.Stop();
         var k=Catalog.Get(kind);SetPage(id.HasValue?"Modifier · "+k.Label:"Nouveau certificat · "+k.Label,id.HasValue?"Les versions précédentes du document seront conservées.":"Saisissez les informations puis vérifiez le récapitulatif avant la génération.",k.Label);
-        var shell=new Grid();shell.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});shell.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(300)});shell.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});shell.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
+        var shell=new Grid();shell.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});shell.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(230)});shell.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});shell.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
         var scroll=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Margin=new Thickness(0,0,18,0)};var body=new StackPanel();scroll.Content=body;
         if(kind=="residence"){var number=existing?.Number??"Attribué lors de la création";var info=new Border{Background=B("#EAF6F5"),CornerRadius=new CornerRadius(10),Padding=new Thickness(14),Margin=new Thickness(0,0,0,12),Child=Txt("N° de dossier : "+number+"    ·    Année : "+(existing?.Data.Values.GetValueOrDefault("annee")??DateTime.Today.Year.ToString()),13,"#087E8B",true)};body.Children.Add(info);}
         foreach(var group in k.Fields.GroupBy(x=>x.Group))
@@ -218,34 +248,44 @@ public partial class MainWindow:Window
         var help=Section("Le parcours");help.Margin=new Thickness(0,15,0,0);help.Children.Add(Txt("01   Saisir les informations",12));help.Children.Add(Txt("02   Générer et vérifier le Word/PDF",12));help.Children.Add(Txt("03   Retrouver le dossier dans la liste",12));right.Children.Add(Card(help,16));
         if(id.HasValue){var history=new StackPanel{Margin=new Thickness(0,14,0,0)};history.Children.Add(Txt("Historique documentaire",14,null,true));foreach(var v in store.Versions(id.Value).Take(3))history.Children.Add(Txt(v.Label+" · "+v.State,11,"#6B7F90"));history.Children.Add(Btn("Voir toutes les versions",(_,_)=>ShowVersions()));right.Children.Add(Card(history,15));}
         Grid.SetColumn(scroll,0);Grid.SetRowSpan(scroll,1);shell.Children.Add(scroll);Grid.SetColumn(right,1);shell.Children.Add(right);
-        var footer=new DockPanel{Margin=new Thickness(0,14,0,0),LastChildFill=false};
-        var cancel=Btn("Annuler",(_,_)=>{if(dirty&&MessageBox.Show("Quitter le formulaire ? Le brouillon sera conservé.","Annuler",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;ListPage();});
+        var footer=new WrapPanel{Margin=new Thickness(0,12,0,0)};
+        var cancel=Btn("Annuler",(_,_)=>{if(dirty&&MessageBox.Show("Quitter le formulaire ? Le brouillon sera conservé.","Annuler",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes)return;if(dirty&&!PersistDraft())return;ListPage();});
         DockPanel.SetDock(cancel,Dock.Left);footer.Children.Add(cancel);
         var helpStatus=Txt(id.HasValue?$"Dernière version : v{editingVersion}":"Le brouillon est enregistré automatiquement",11,"#6B7F90");helpStatus.VerticalAlignment=VerticalAlignment.Center;DockPanel.SetDock(helpStatus,Dock.Left);footer.Children.Add(helpStatus);
         var save=Btn(id.HasValue?"Enregistrer et générer":"Créer le certificat",async(_,_)=>await SaveForm(),true);DockPanel.SetDock(save,Dock.Right);footer.Children.Add(save);
-        var saveDraft=Btn("Enregistrer le brouillon",(_,_)=>{PersistDraft();dirty=false;Status.Text="Brouillon enregistré sur cet ordinateur.";});DockPanel.SetDock(saveDraft,Dock.Right);footer.Children.Add(saveDraft);
+        var saveDraft=Btn("Enregistrer le brouillon",(_,_)=>{if(!PersistDraft())return;dirty=false;Status.Text="Brouillon enregistré sur cet ordinateur.";});DockPanel.SetDock(saveDraft,Dock.Right);footer.Children.Add(saveDraft);
         Grid.SetRow(footer,1);Grid.SetColumnSpan(footer,2);shell.Children.Add(footer);PageHost.Content=shell;
-        draftTimer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1.2)};draftTimer.Tick+=(_,_)=>{draftTimer.Stop();if(dirty&&inputs.Count>0){PersistDraft();helpStatus.Text="Brouillon enregistré · "+DateTime.Now.ToString("HH:mm");}};
+        draftTimer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1.2)};draftTimer.Tick+=(_,_)=>{draftTimer.Stop();if(dirty&&inputs.Count>0){helpStatus.Text=PersistDraft()?"Brouillon enregistré · "+DateTime.Now.ToString("HH:mm"):"Échec de la sauvegarde";}};
     }
     void BuildChild(Panel host,Child c)
     {
         var card=new Border{Background=B("#F7F9FA"),BorderBrush=B("#E6EBEF"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(10),Padding=new Thickness(12),Margin=new Thickness(0,5,0,5)};var panel=new StackPanel();
-        var head=new DockPanel();DockPanel.SetDock(head,Dock.Top);var title=Txt("ENFANT "+(children.Count+1),10,"#087E8B",true);head.Children.Add(title);if(children.Count>1){var remove=Btn("Retirer",(_,_)=>RemoveChild(card,host),false);DockPanel.SetDock(remove,Dock.Right);head.Children.Add(remove);}panel.Children.Add(head);
+        var head=new DockPanel{LastChildFill=false};DockPanel.SetDock(head,Dock.Top);
+        var title=Txt("",12,"#087E8B",true);head.Children.Add(title);
+        var remove=Btn("Retirer",(_,_)=>RemoveChild(card,host));DockPanel.SetDock(remove,Dock.Right);head.Children.Add(remove);panel.Children.Add(head);
         var grid=new UniformGrid{Columns=2};var entries=new List<TextBox>();
         foreach(var item in new[]{("Nom de famille",c.Nom),("Prénoms",c.Prenom),("Date de naissance",c.Naissance),("Lieu de naissance",c.Lieu)})
         {var p=new StackPanel{Margin=new Thickness(0,8,10,0)};p.Children.Add(Txt(item.Item1,11,"#526A7B",true));var tb=new TextBox{Text=item.Item2,Height=39,Margin=new Thickness(0,4,0,0)};tb.TextChanged+=(_,_)=>MarkDirty();p.Children.Add(tb);grid.Children.Add(p);entries.Add(tb);}
-        panel.Children.Add(grid);card.Child=panel;host.Children.Add(card);children.Add(new(entries[0],entries[1],entries[2],entries[3],card));
+        panel.Children.Add(grid);card.Child=panel;host.Children.Add(card);children.Add(new(entries[0],entries[1],entries[2],entries[3],card,title,remove));UpdateChildHeadings();
     }
     void AddChild(){if(children.Count>=7){SetError("Le maximum de 7 enfants est atteint.");return;}var host=FindChildHost();BuildChild(host,new("","","",""));MarkDirty();}
     StackPanel FindChildHost()=>childHost??throw new InvalidOperationException("Formulaire enfants introuvable.");
-    void RemoveChild(Border card,Panel host){if(children.Count<=1){SetError("Au moins un enfant est obligatoire.");return;}host.Children.Remove(card);children.RemoveAll(x=>ReferenceEquals(x.Card,card));MarkDirty();}
+    void UpdateChildHeadings()
+    {
+        for(int i=0;i<children.Count;i++)
+        {
+            children[i].Heading.Text=$"Enfant {i+1}";
+            children[i].Remove.Visibility=children.Count==1?Visibility.Collapsed:Visibility.Visible;
+        }
+    }
+    void RemoveChild(Border card,Panel host){if(children.Count<=1){SetError("Au moins un enfant est obligatoire.");return;}host.Children.Remove(card);children.RemoveAll(x=>ReferenceEquals(x.Card,card));UpdateChildHeadings();MarkDirty();}
     CertificateData ReadForm()
     {
         var d=new CertificateData{Kind=kind,Values=inputs.ToDictionary(x=>x.Key,x=>x.Value.Text.Trim()),Children=children.Select(x=>new Child(x.Nom.Text.Trim(),x.Prenom.Text.Trim(),x.Date.Text.Trim(),x.Lieu.Text.Trim())).ToList()};
         return d;
     }
     void MarkDirty(){if(!IsLoaded||user==null)return;dirty=true;if(draftTimer!=null){draftTimer.Stop();draftTimer.Start();}}
-    void PersistDraft(){try{store.Draft(ReadForm());}catch(Exception ex){Status.Text="Brouillon non sauvegardé : "+ex.Message;}}
+    bool PersistDraft(){try{store.Draft(ReadForm());return true;}catch(Exception ex){Status.Text="Brouillon non sauvegardé : "+ex.Message;return false;}}
     void SetError(string message){if(formError!=null)formError.Text=message;Status.Text=message;}
     async Task SaveForm()
     {
@@ -282,24 +322,24 @@ public partial class MainWindow:Window
         else if(!word)MessageBox.Show("La génération a échoué.\n\n"+error,"Génération",MessageBoxButton.OK,MessageBoxImage.Error);
     }
     void Busy(bool value,string message){busy=value;Status.Text=message;Mouse.OverrideCursor=value?Cursors.Wait: null;}
-    void Logout_Click(object sender,RoutedEventArgs e){if(busy||user==null)return;if(dirty)PersistDraft();try{store.Logout();}catch{}user=null;ShowLogin(false);}
+    void Logout_Click(object sender,RoutedEventArgs e){if(busy||user==null)return;if(dirty&&!PersistDraft())return;try{store.Logout();}catch{}user=null;ShowLogin(false);}
     void Window_PreviewKeyDown(object sender,KeyEventArgs e)
     {
-        if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.S&&dirty){PersistDraft();Status.Text="Brouillon enregistré.";e.Handled=true;}
-        if(e.Key==Key.Escape&&dirty){PersistDraft();Status.Text="Brouillon conservé sur cet ordinateur.";}
+        if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key==Key.S&&dirty){if(PersistDraft())Status.Text="Brouillon enregistré.";e.Handled=true;}
+        if(e.Key==Key.Escape&&dirty){if(PersistDraft())Status.Text="Brouillon conservé sur cet ordinateur.";}
     }
     void Dashboard()
     {
         EnsureUser();SetPage("Vue d’ensemble","L’activité de votre service · données de CERTIF sur cet ordinateur","Vue d’ensemble");
         var root=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto};var body=new StackPanel();root.Content=body;
-        var top=new DockPanel{Margin=new Thickness(0,0,0,14)};DockPanel.SetDock(top,Dock.Top);var year=new ComboBox{Width=112,Height=40,ItemsSource=Enumerable.Range(0,8).Select(i=>(DateTime.Today.Year-i).ToString()).ToArray(),SelectedIndex=0,Margin=new Thickness(0,0,9,0)};DockPanel.SetDock(year,Dock.Left);top.Children.Add(year);top.Children.Add(Btn("Actualiser",(_,_)=>LoadDashboard(body,int.Parse((string)year.SelectedItem!)),true));var sample=Btn("Préparer les exemples fictifs",async(_,_)=>await SeedDemo());DockPanel.SetDock(sample,Dock.Right);top.Children.Add(sample);body.Children.Add(top);LoadDashboard(body,DateTime.Today.Year);PageHost.Content=root;
+        var top=new DockPanel{LastChildFill=false,Margin=new Thickness(0,0,0,14)};DockPanel.SetDock(top,Dock.Top);var year=new ComboBox{Width=112,Height=40,ItemsSource=Enumerable.Range(0,8).Select(i=>(DateTime.Today.Year-i).ToString()).ToArray(),SelectedIndex=0,Margin=new Thickness(0,0,9,0)};DockPanel.SetDock(year,Dock.Left);top.Children.Add(year);top.Children.Add(Btn("Actualiser",(_,_)=>LoadDashboard(body,int.Parse((string)year.SelectedItem!)),true));var sample=Btn("Préparer les exemples fictifs",async(_,_)=>await SeedDemo());DockPanel.SetDock(sample,Dock.Right);top.Children.Add(sample);body.Children.Add(top);LoadDashboard(body,DateTime.Today.Year);PageHost.Content=root;
     }
     void LoadDashboard(Panel body,int year)
     {
         while(body.Children.Count>1)body.Children.RemoveAt(1);var stats=store.Stats(year);
         var cards=new UniformGrid{Columns=4,Margin=new Thickness(0,0,0,15)};
         AddMetric(cards,"Certificats créés",stats.Total.ToString(),"sur "+year);AddMetric(cards,"PDF disponibles",(stats.Total-stats.PdfMissing).ToString(),stats.PdfMissing+" à reprendre");AddMetric(cards,"Secrétaires actifs",stats.ActiveUsers.ToString(),"comptes nominatifs");AddMetric(cards,"Dossiers archivés",stats.Archived.ToString(),"conservés dans l’historique");body.Children.Add(cards);
-        var graphPanel=new StackPanel();var chartHead=new DockPanel{Margin=new Thickness(0,0,0,10)};chartHead.Children.Add(Txt("Production mensuelle",16,null,true));var count=Txt($"{stats.Total} document{(stats.Total==1?"":"s")} · {year}",11,"#6B7F90");DockPanel.SetDock(count,Dock.Right);chartHead.Children.Add(count);graphPanel.Children.Add(chartHead);var canvas=new Canvas{Height=220,Background=Brushes.Transparent,ClipToBounds=true};canvas.SizeChanged+=(_,_)=>DrawChart(canvas,stats);graphPanel.Children.Add(canvas);body.Children.Add(Card(graphPanel));
+        var graphPanel=new StackPanel();var chartHead=new DockPanel{LastChildFill=false,Margin=new Thickness(0,0,0,10)};chartHead.Children.Add(Txt("Production mensuelle",16,null,true));var count=Txt($"{stats.Total} document{(stats.Total==1?"":"s")} · {year}",11,"#6B7F90");DockPanel.SetDock(count,Dock.Right);chartHead.Children.Add(count);graphPanel.Children.Add(chartHead);var canvas=new Canvas{Height=220,Background=Brushes.Transparent,ClipToBounds=true};canvas.SizeChanged+=(_,_)=>DrawChart(canvas,stats);graphPanel.Children.Add(stats.Total==0 ? Empty("Aucun certificat pour cette année","Choisissez une autre année pour consulter sa production.") : canvas);body.Children.Add(Card(graphPanel));
         var types=Section("Répartition des certificats");var grid=new UniformGrid{Columns=3};foreach(var k in Catalog.Kinds){var num=Txt(stats.Types.GetValueOrDefault(k.Key).ToString(),24,"#087E8B",true);var panel=new StackPanel();panel.Children.Add(Txt(k.Label,12,"#6B7F90"));panel.Children.Add(num);var b=Card(panel,13);b.Margin=new Thickness(0,0,9,9);grid.Children.Add(b);}types.Children.Add(grid);var button=Btn("Consulter les dossiers",(_,_)=>ListPage(),true);button.HorizontalAlignment=HorizontalAlignment.Left;types.Children.Add(button);var typeCard=Card(types,18);typeCard.Margin=new Thickness(0,14,0,0);body.Children.Add(typeCard);
         var logs=store.Audits().Take(8).ToArray();var recent=Section("Dernières opérations");if(logs.Length==0)recent.Children.Add(Empty("Aucune opération à afficher","Les actions de l’équipe apparaîtront ici."));foreach(var a in logs){var line=new DockPanel{Margin=new Thickness(0,7,0,7)};line.Children.Add(Txt(a.At.Substring(0,Math.Min(16,a.At.Length)).Replace('T',' '),11,"#6B7F90"));var eventText=Txt(a.Actor+" · "+a.Action,12,null,true);DockPanel.SetDock(eventText,Dock.Right);line.Children.Add(eventText);recent.Children.Add(line);recent.Children.Add(new Border{Height=1,Background=B("#E9EEF1")});}var rc=Card(recent,18);rc.Margin=new Thickness(0,14,0,0);body.Children.Add(rc);
     }
@@ -327,7 +367,7 @@ public partial class MainWindow:Window
     {
         EnsureUser();SetPage("Équipe","Comptes nominatifs · désactivation avec révocation immédiate des sessions","Équipe");
         var root=new DockPanel();var actions=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,0,0,12)};actions.Children.Add(Btn("+ Ajouter un secrétaire",(_,_)=>CreateUser(),true));var grid=new DataGrid{AutoGenerateColumns=false,ItemsSource=store.Users(),SelectionMode=DataGridSelectionMode.Single};
-        grid.Columns.Add(new DataGridTextColumn{Header="NOM COMPLET",Binding=new System.Windows.Data.Binding("Name"),Width=new DataGridLength(1,DataGridLengthUnitType.Star)});grid.Columns.Add(new DataGridTextColumn{Header="IDENTIFIANT",Binding=new System.Windows.Data.Binding("Login"),Width=180});grid.Columns.Add(new DataGridTextColumn{Header="RÔLE",Binding=new System.Windows.Data.Binding("RoleLabel"),Width=170});grid.Columns.Add(new DataGridTextColumn{Header="ÉTAT",Binding=new System.Windows.Data.Binding("State"),Width=130});
+        grid.Columns.Add(new DataGridTextColumn{Header="NOM COMPLET",Binding=new System.Windows.Data.Binding("Name"),MinWidth=165,Width=new DataGridLength(1,DataGridLengthUnitType.Star)});grid.Columns.Add(new DataGridTextColumn{Header="IDENTIFIANT",Binding=new System.Windows.Data.Binding("Login"),Width=180});grid.Columns.Add(new DataGridTextColumn{Header="RÔLE",Binding=new System.Windows.Data.Binding("RoleLabel"),Width=170});grid.Columns.Add(new DataGridTextColumn{Header="ÉTAT",Binding=new System.Windows.Data.Binding("State"),Width=130});
         actions.Children.Add(Btn("Réinitialiser le mot de passe",(_,_)=>{if(grid.SelectedItem is User u)ResetUser(u);else MessageBox.Show("Sélectionnez un secrétaire.");}));
         actions.Children.Add(Btn("Activer / désactiver",(_,_)=>{if(grid.SelectedItem is User u&&u.Role=="secretary"){store.SetActive(u.Id,!u.Active);Team();}else MessageBox.Show("Sélectionnez un compte secrétaire.");}));
         DockPanel.SetDock(actions,Dock.Top);root.Children.Add(actions);root.Children.Add(Card(grid,0));PageHost.Content=root;
@@ -342,21 +382,21 @@ public partial class MainWindow:Window
     }
     (string Login,string Name,string Password)? UserDialog(string title,string action,bool change)
     {
-        var panel=new StackPanel{Width=390};panel.Children.Add(Txt(title,19,null,true));panel.Children.Add(Txt("L’identifiant est personnel et ne peut pas être partagé.",12,"#6B7F90"));var name=AddInput(panel,"Nom complet");var login=AddInput(panel,"Identifiant");var password=new PasswordBox{Height=43,Padding=new Thickness(11),Margin=new Thickness(0,0,0,11),ToolTip="4 caractères minimum"};panel.Children.Add(password);var error=Txt("",12,"#B42318");panel.Children.Add(error);var ok=Btn(action,(_,_)=>{},true);panel.Children.Add(ok);var w=new Window{Owner=this,Title=title,Content=Card(panel),SizeToContent=SizeToContent.WidthAndHeight,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize};(string,string,string)? result=null;ok.Click+=(_,_)=>{if(password.Password.Length<Passwords.MinimumLength){error.Text="Utilisez 4 caractères minimum.";return;}if(name.Text.Length==0||login.Text.Length==0){error.Text="Saisissez le nom et l’identifiant.";return;}result=(login.Text,name.Text,password.Password);w.DialogResult=true;w.Close();};w.ShowDialog();return result;
+        var panel=new StackPanel{Width=390};panel.Children.Add(Txt(title,19,null,true));panel.Children.Add(Txt("L’identifiant est personnel et ne peut pas être partagé.",12,"#6B7F90"));var name=AddInput(panel,"Nom complet");var login=AddInput(panel,"Identifiant");var password=new PasswordBox{Height=43,Padding=new Thickness(11),Margin=new Thickness(0,0,0,11),ToolTip="4 caractères minimum"};panel.Children.Add(Txt("Mot de passe (4 caractères minimum)",12));panel.Children.Add(password);var error=Txt("",12,"#B42318");panel.Children.Add(error);var ok=Btn(action,(_,_)=>{},true);panel.Children.Add(ok);var w=new Window{Owner=this,Title=title,Content=Card(panel),SizeToContent=SizeToContent.WidthAndHeight,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize};(string,string,string)? result=null;ok.Click+=(_,_)=>{if(password.Password.Length<Passwords.MinimumLength){error.Text="Utilisez 4 caractères minimum.";return;}if(name.Text.Length==0||login.Text.Length==0){error.Text="Saisissez le nom et l’identifiant.";return;}result=(login.Text,name.Text,password.Password);w.DialogResult=true;w.Close();};w.ShowDialog();return result;
     }
     string? PasswordDialog(string title,bool reset)
     {
-        var p=new StackPanel{Width=350};p.Children.Add(Txt(title,18,null,true));var pass=new PasswordBox{Height=44,Padding=new Thickness(11),Margin=new Thickness(0,14,0,9),ToolTip="4 caractères minimum"};p.Children.Add(pass);var error=Txt("",12,"#B42318");p.Children.Add(error);var ok=Btn("Confirmer",(_,_)=>{},true);p.Children.Add(ok);var w=new Window{Owner=this,Title=title,Content=Card(p),SizeToContent=SizeToContent.WidthAndHeight,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize};string? result=null;ok.Click+=(_,_)=>{if(pass.Password.Length<Passwords.MinimumLength){error.Text="4 caractères minimum.";return;}result=pass.Password;w.DialogResult=true;w.Close();};w.ShowDialog();return result;
+        var p=new StackPanel{Width=350};p.Children.Add(Txt(title,18,null,true));var pass=new PasswordBox{Height=44,Padding=new Thickness(11),Margin=new Thickness(0,14,0,9),ToolTip="4 caractères minimum"};p.Children.Add(Txt("Nouveau mot de passe (4 caractères minimum)",12));p.Children.Add(pass);var error=Txt("",12,"#B42318");p.Children.Add(error);var ok=Btn("Confirmer",(_,_)=>{},true);p.Children.Add(ok);var w=new Window{Owner=this,Title=title,Content=Card(p),SizeToContent=SizeToContent.WidthAndHeight,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize};string? result=null;ok.Click+=(_,_)=>{if(pass.Password.Length<Passwords.MinimumLength){error.Text="4 caractères minimum.";return;}result=pass.Password;w.DialogResult=true;w.Close();};w.ShowDialog();return result;
     }
     void AuditPage()
     {
         EnsureUser();SetPage("Journal des actions","Historique des opérations · filtre par agent, action ou dossier","Journal");
-        var root=new DockPanel();var top=new DockPanel{Margin=new Thickness(0,0,0,12)};var input=new TextBox{Width=290,Height=41,Text="",ToolTip="Nom, action ou numéro de dossier"};DockPanel.SetDock(input,Dock.Left);top.Children.Add(input);top.Children.Add(Btn("Filtrer",(_,_)=>FillAudit(input.Text,root),true));DockPanel.SetDock(top,Dock.Top);root.Children.Add(top);FillAudit("",root);PageHost.Content=root;
+        var root=new DockPanel();var top=new DockPanel{LastChildFill=false,Margin=new Thickness(0,0,0,12)};var input=new TextBox{Width=290,Height=41,Text="",ToolTip="Nom, action ou numéro de dossier"};DockPanel.SetDock(input,Dock.Left);top.Children.Add(SearchField(input,"Agent, action ou dossier"));top.Children.Add(Btn("Filtrer",(_,_)=>{auditPage=0;FillAudit(input.Text,root);},true));DockPanel.SetDock(top,Dock.Top);root.Children.Add(top);FillAudit("",root);PageHost.Content=root;
     }
     void FillAudit(string text,DockPanel root)
     {
         root.Children.RemoveRange(1,Math.Max(0,root.Children.Count-1));var list=store.Audits(text,auditPage);var grid=new DataGrid{AutoGenerateColumns=false,ItemsSource=list,MinHeight=300};
-        grid.Columns.Add(new DataGridTextColumn{Header="DATE / HEURE",Binding=new System.Windows.Data.Binding("At"){StringFormat="dd/MM/yyyy HH:mm"},Width=170});grid.Columns.Add(new DataGridTextColumn{Header="UTILISATEUR",Binding=new System.Windows.Data.Binding("Actor"),Width=230});grid.Columns.Add(new DataGridTextColumn{Header="OPÉRATION",Binding=new System.Windows.Data.Binding("Action"),Width=new DataGridLength(1,DataGridLengthUnitType.Star)});grid.Columns.Add(new DataGridTextColumn{Header="DOSSIER",Binding=new System.Windows.Data.Binding("CertificateId"),Width=130});grid.MouseDoubleClick+=(_,_)=>{if(grid.SelectedItem is Audit a)AuditDetails(a);};DockPanel.SetDock(grid,Dock.Top);root.Children.Add(Card(grid,0));var foot=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,8,0,0)};foot.Children.Add(Btn("‹ Précédent",(_,_)=>{auditPage=Math.Max(0,auditPage-1);FillAudit(text,root);}));foot.Children.Add(Btn("Suivant ›",(_,_)=>{if(list.Count==50)auditPage++;FillAudit(text,root);}));root.Children.Add(foot);
+        grid.Columns.Add(new DataGridTextColumn{Header="DATE / HEURE",Binding=new System.Windows.Data.Binding("AtForDisplay"),Width=170});grid.Columns.Add(new DataGridTextColumn{Header="UTILISATEUR",Binding=new System.Windows.Data.Binding("Actor"),Width=230});grid.Columns.Add(new DataGridTextColumn{Header="OPÉRATION",Binding=new System.Windows.Data.Binding("Action"),MinWidth=165,Width=new DataGridLength(1,DataGridLengthUnitType.Star)});grid.Columns.Add(new DataGridTextColumn{Header="DOSSIER",Binding=new System.Windows.Data.Binding("CertificateId"),Width=130});grid.MouseDoubleClick+=(_,_)=>{if(grid.SelectedItem is Audit a)AuditDetails(a);};var table=Card(grid,0);var foot=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right,Margin=new Thickness(0,8,0,0)};foot.Children.Add(Btn("‹ Précédent",(_,_)=>{auditPage=Math.Max(0,auditPage-1);FillAudit(text,root);}));foot.Children.Add(Btn("Suivant ›",(_,_)=>{if(list.Count==50)auditPage++;FillAudit(text,root);}));DockPanel.SetDock(foot,Dock.Bottom);root.Children.Add(foot);root.Children.Add(table);
     }
     void AuditDetails(Audit a)
     {
@@ -371,7 +411,7 @@ public partial class MainWindow:Window
     }
     void ChangeMyPassword()
     {
-        var panel=new StackPanel{Width=370};panel.Children.Add(Txt("Changer le mot de passe",18,null,true));var current=new PasswordBox{Height=42,Padding=new Thickness(10),Margin=new Thickness(0,12,0,9)};var next=new PasswordBox{Height=42,Padding=new Thickness(10),Margin=new Thickness(0,0,0,9),ToolTip="4 caractères minimum"};var confirm=new PasswordBox{Height=42,Padding=new Thickness(10),Margin=new Thickness(0,0,0,10)};panel.Children.Add(current);panel.Children.Add(next);panel.Children.Add(confirm);var err=Txt("",12,"#B42318");panel.Children.Add(err);var ok=Btn("Enregistrer",(_,_)=>{},true);panel.Children.Add(ok);var w=new Window{Owner=this,Title="Sécurité",Content=Card(panel),SizeToContent=SizeToContent.WidthAndHeight,WindowStartupLocation=WindowStartupLocation.CenterOwner};ok.Click+=(_,_)=>{try{if(next.Password!=confirm.Password)throw new InvalidOperationException("Les mots de passe ne correspondent pas.");var newCode=store.ChangePassword(current.Password,next.Password);w.DialogResult=true;ShowIssuedCode(newCode);}catch(Exception ex){err.Text=ex.Message;}};w.ShowDialog();
+        var panel=new StackPanel{Width=370};panel.Children.Add(Txt("Changer le mot de passe",18,null,true));var current=new PasswordBox{Height=42,Padding=new Thickness(10),Margin=new Thickness(0,12,0,9)};var next=new PasswordBox{Height=42,Padding=new Thickness(10),Margin=new Thickness(0,0,0,9),ToolTip="4 caractères minimum"};var confirm=new PasswordBox{Height=42,Padding=new Thickness(10),Margin=new Thickness(0,0,0,10)};panel.Children.Add(Txt("Mot de passe actuel",12));panel.Children.Add(current);panel.Children.Add(Txt("Nouveau mot de passe (4 caractères minimum)",12));panel.Children.Add(next);panel.Children.Add(Txt("Confirmer le nouveau mot de passe",12));panel.Children.Add(confirm);var err=Txt("",12,"#B42318");panel.Children.Add(err);var ok=Btn("Enregistrer",(_,_)=>{},true);panel.Children.Add(ok);var w=new Window{Owner=this,Title="Sécurité",Content=Card(panel),SizeToContent=SizeToContent.WidthAndHeight,WindowStartupLocation=WindowStartupLocation.CenterOwner};ok.Click+=(_,_)=>{try{if(next.Password!=confirm.Password)throw new InvalidOperationException("Les mots de passe ne correspondent pas.");var newCode=store.ChangePassword(current.Password,next.Password);w.DialogResult=true;ShowIssuedCode(newCode);}catch(Exception ex){err.Text=ex.Message;}};w.ShowDialog();
     }
     void MakeBackup()
     {
@@ -387,5 +427,5 @@ public partial class MainWindow:Window
             if(MessageBox.Show("La sauvegarde est restaurée et vérifiée. Redémarrer CERTIF sur cette copie ?","Restauration terminée",MessageBoxButton.YesNo,MessageBoxImage.Information)==MessageBoxResult.Yes){var p=new ProcessStartInfo(Environment.ProcessPath!){UseShellExecute=true};p.ArgumentList.Add("--data");p.ArgumentList.Add(target);Process.Start(p);Close();}
         }catch(Exception ex){MessageBox.Show(ex.Message,"Restauration",MessageBoxButton.OK,MessageBoxImage.Error);}
     }
-    protected override void OnClosing(CancelEventArgs e){if(dirty&&MessageBox.Show("Un brouillon est ouvert. Quitter l’application ? Le brouillon sera conservé.","Quitter CERTIF",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes){e.Cancel=true;return;}if(dirty)PersistDraft();base.OnClosing(e);}
+    protected override void OnClosing(CancelEventArgs e){if(dirty&&MessageBox.Show("Un brouillon est ouvert. Quitter l’application ? Le brouillon sera conservé.","Quitter CERTIF",MessageBoxButton.YesNo,MessageBoxImage.Question)!=MessageBoxResult.Yes){e.Cancel=true;return;}if(dirty&&!PersistDraft()){e.Cancel=true;return;}base.OnClosing(e);}
 }
